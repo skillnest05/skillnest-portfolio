@@ -1,8 +1,6 @@
-"use client";
-
-import { motion } from "framer-motion";
 import { socialLinks } from "@/lib/data";
 import { SocialIcon } from "@/components/ui/SocialIcon";
+import MaterialIcon from "@/components/ui/MaterialIcon";
 import HeroShowcase from "@/components/ui/HeroShowcase";
 
 export default function Hero() {
@@ -13,12 +11,7 @@ export default function Hero() {
     >
       <div className="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-8 items-center">
         {/* Left Column (shown below on mobile, left on desktop) */}
-        <motion.div
-          className="order-2 lg:order-1 lg:col-span-6 flex flex-col items-start space-y-4 sm:space-y-6"
-          initial={{ opacity: 0, x: -40 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.7, ease: "easeOut" }}
-        >
+        <div className="hero-enter-left order-2 lg:order-1 lg:col-span-6 flex flex-col items-start space-y-4 sm:space-y-6">
           {/* Availability Pill */}
           <div className="neu-raised px-4 py-2 rounded-full bg-surface flex items-center gap-2.5 transition-transform hover:scale-105 cursor-default">
             <span className="relative flex h-3 w-3">
@@ -52,9 +45,10 @@ export default function Hero() {
               href="#projects"
             >
               <span>View My Work</span>
-              <span className="material-symbols-outlined text-lg transition-transform group-hover:translate-x-1">
-                arrow_forward
-              </span>
+              <MaterialIcon
+                name="arrow_forward"
+                className="text-lg transition-transform group-hover:translate-x-1"
+              />
             </a>
             <a
               className="neu-raised px-5 py-3 sm:px-7 sm:py-3.5 rounded-xl bg-surface text-tertiary font-semibold text-sm hover:scale-[1.02] transition-transform"
@@ -84,17 +78,12 @@ export default function Hero() {
               ))}
             </div>
           </div>
-        </motion.div>
+        </div>
 
         {/* Right Column — Interactive 3D Canvas Visualization (shown on top on mobile) */}
-        <motion.div
-          className="order-1 lg:order-2 lg:col-span-6 w-full flex items-center justify-center relative"
-          initial={{ opacity: 0, y: 24, scale: 0.96 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 0.7, delay: 0.15, ease: "easeOut" }}
-        >
+        <div className="hero-enter-right order-1 lg:order-2 lg:col-span-6 w-full flex items-center justify-center relative">
           <HeroShowcase />
-        </motion.div>
+        </div>
       </div>
     </section>
   );

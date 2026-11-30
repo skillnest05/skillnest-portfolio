@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import SkillnestLogo from "@/components/ui/SkillnestLogo";
+import MaterialIcon from "@/components/ui/MaterialIcon";
 
 const DIRECT_EMAIL = "skillnest05@gmail.com";
 
@@ -51,9 +52,7 @@ export default function Footer() {
                 className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-tertiary hover:underline min-w-0"
                 href={`mailto:${DIRECT_EMAIL}`}
               >
-                <span className="material-symbols-outlined text-base shrink-0">
-                  mail
-                </span>
+                <MaterialIcon name="mail" className="text-base shrink-0" />
                 <span className="truncate">{DIRECT_EMAIL}</span>
               </a>
               <button
@@ -67,17 +66,19 @@ export default function Footer() {
                 onClick={handleCopyEmail}
                 type="button"
               >
-                <span className="material-symbols-outlined text-xs">
-                  {copied ? "check" : "content_copy"}
-                </span>
+                <MaterialIcon
+                  name={copied ? "check" : "content_copy"}
+                  className="text-xs"
+                />
                 <span>{copied ? "Copied!" : "Copy"}</span>
               </button>
             </div>
 
             <div className="neu-raised px-3.5 sm:px-4 py-2.5 rounded-xl bg-surface flex items-center gap-2 text-xs sm:text-sm font-medium text-on-surface">
-              <span className="material-symbols-outlined text-base text-primary shrink-0">
-                location_on
-              </span>
+              <MaterialIcon
+                name="location_on"
+                className="text-base text-primary shrink-0"
+              />
               <span>Jaipur, Rajasthan • Remote Worldwide</span>
             </div>
           </div>

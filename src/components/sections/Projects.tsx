@@ -2,9 +2,11 @@
 
 import { useEffect, useRef, useCallback, useState } from "react";
 import { createPortal } from "react-dom";
-import { AnimatePresence, motion } from "framer-motion";
+import Image from "next/image";
+import { AnimatePresence, m } from "framer-motion";
 import { projects, type Project } from "@/lib/data";
 import type { MediaAsset } from "@/lib/media-utils";
+import MaterialIcon from "@/components/ui/MaterialIcon";
 
 const THEME_CLASSES: Record<
   Project["previewTheme"],
@@ -47,10 +49,13 @@ function ProjectBanner({
   return (
     <div className="w-full h-full rounded-lg bg-surface flex flex-col p-2.5 sm:p-3 shadow-inner relative overflow-hidden">
       {posterAsset ? (
-        <img
+        <Image
           alt={`${project.title} preview`}
-          className="absolute inset-0 w-full h-full object-cover object-top"
-          decoding="async"
+          className="object-cover object-top"
+          fill
+          unoptimized
+          sizes="(max-width: 640px) 268px, 300px"
+          loading="lazy"
           src={posterAsset.url}
         />
       ) : (
@@ -105,9 +110,7 @@ function ProjectBanner({
           className="absolute inset-0 z-20 flex items-end justify-end p-2 bg-gradient-to-t from-on-surface/45 via-transparent to-transparent hover:from-on-surface/55 transition-colors cursor-pointer group/play"
         >
           <span className="neu-raised px-2.5 py-1 rounded-full bg-surface/95 text-tertiary text-[10px] font-semibold font-label inline-flex items-center gap-1 group-hover/play:scale-105 transition-transform">
-            <span className="material-symbols-outlined text-sm">
-              play_circle
-            </span>
+            <MaterialIcon name="play_circle" className="text-sm" />
             <span>Watch Demo</span>
           </span>
         </button>
@@ -285,6 +288,8 @@ export default function Projects() {
     project: Project;
     video: MediaAsset;
   } | null>(null);
+  const activeRecordingRef = useRef(false);
+  activeRecordingRef.current = activeRecording !== null;
 
   const virtualCards = Array.from({ length: TOTAL_SLOTS }, (_, idx) => ({
     key: `proj-slot-${idx}`,
@@ -432,15 +437,21 @@ export default function Projects() {
 
     let rafId = 0;
     let lastTime = performance.now();
+    let isInView = false;
 
     const tick = (now: number) => {
+      if (!isInView || document.hidden) {
+        rafId = 0;
+        return;
+      }
+
       const dt = Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;
 
       const isPaused =
         dragRef.current.active ||
         hoveredSlotRef.current !== null ||
-        activeRecording !== null;
+        activeRecordingRef.current;
       const targetSpeed = isPaused ? 0 : 1;
       const speedRate = isPaused ? 22 : 5;
       currentSpeedFactorRef.current +=
@@ -461,14 +472,38 @@ export default function Projects() {
       rafId = requestAnimationFrame(tick);
     };
 
-    rafId = requestAnimationFrame(tick);
+    const syncLoop = () => {
+      if (isInView && !document.hidden) {
+        if (!rafId) {
+          lastTime = performance.now();
+          rafId = requestAnimationFrame(tick);
+        }
+      } else if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        isInView = Boolean(entries[0]?.isIntersecting);
+        syncLoop();
+      },
+      { rootMargin: "250px 0px", threshold: 0.01 }
+    );
+    io.observe(stage);
+
+    const handleVisibility = () => syncLoop();
+    document.addEventListener("visibilitychange", handleVisibility);
 
     return () => {
-      cancelAnimationFrame(rafId);
+      if (rafId) cancelAnimationFrame(rafId);
+      io.disconnect();
+      document.removeEventListener("visibilitychange", handleVisibility);
       window.removeEventListener("blur", handleWindowBlur);
       ro.disconnect();
     };
-  }, [applyCardTransforms, activeRecording]);
+  }, [applyCardTransforms]);
 
   const handleCardEnter = (slotIndex: number) => {
     hoveredSlotRef.current = slotIndex;
@@ -529,7 +564,7 @@ export default function Projects() {
 
   return (
     <section
-      className="py-24 bg-surface-container-lowest/60 relative z-10 overflow-x-clip"
+      className="below-fold-section py-24 bg-surface-container-lowest/60 relative z-10 overflow-x-clip"
       id="projects"
     >
       {/* Header */}
@@ -651,9 +686,10 @@ export default function Projects() {
                         target="_blank"
                       >
                         <span>Live Demo</span>
-                        <span className="material-symbols-outlined text-sm transition-transform duration-300 group-hover/card:translate-x-0.5">
-                          open_in_new
-                        </span>
+                        <MaterialIcon
+                          name="open_in_new"
+                          className="text-sm transition-transform duration-300 group-hover/card:translate-x-0.5"
+                        />
                       </a>
                     ) : videoAsset ? (
                       <button
@@ -665,9 +701,7 @@ export default function Projects() {
                         className="flex-1 h-9 sm:h-10 neu-raised px-3 rounded-xl bg-surface text-tertiary font-semibold text-xs flex items-center justify-center gap-1.5 transition-all duration-300 ease-out group-hover/card:bg-tertiary group-hover/card:text-on-tertiary hover:scale-[1.03] active:scale-[0.98] cursor-pointer"
                       >
                         <span>Watch Demo</span>
-                        <span className="material-symbols-outlined text-sm">
-                          play_circle
-                        </span>
+                        <MaterialIcon name="play_circle" className="text-sm" />
                       </button>
                     ) : (
                       <a
@@ -677,9 +711,10 @@ export default function Projects() {
                         target="_blank"
                       >
                         <span>Explore Repo</span>
-                        <span className="material-symbols-outlined text-sm transition-transform duration-300 group-hover/card:translate-x-0.5">
-                          arrow_outward
-                        </span>
+                        <MaterialIcon
+                          name="arrow_outward"
+                          className="text-sm transition-transform duration-300 group-hover/card:translate-x-0.5"
+                        />
                       </a>
                     )}
 
@@ -690,9 +725,7 @@ export default function Projects() {
                       target="_blank"
                       title="View Source on GitHub"
                     >
-                      <span className="material-symbols-outlined text-sm">
-                        code
-                      </span>
+                      <MaterialIcon name="code" className="text-sm" />
                     </a>
                   </div>
                 </div>
@@ -707,7 +740,7 @@ export default function Projects() {
         createPortal(
           <AnimatePresence>
             {activeRecording && (
-              <motion.div
+              <m.div
                 aria-modal="true"
                 role="dialog"
                 aria-label={`${activeRecording.project.title} Screen Recording`}
@@ -718,7 +751,7 @@ export default function Projects() {
                 onClick={() => setActiveRecording(null)}
                 className="fixed inset-0 z-[100] bg-on-surface/55 backdrop-blur-md flex items-center justify-center p-4 sm:p-6"
               >
-                <motion.div
+                <m.div
                   initial={{ opacity: 0, scale: 0.96, y: 10 }}
                   animate={{ opacity: 1, scale: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.96, y: 10 }}
@@ -742,7 +775,7 @@ export default function Projects() {
                       onClick={() => setActiveRecording(null)}
                       className="w-9 h-9 rounded-full neu-raised bg-surface text-on-surface-variant hover:text-tertiary flex items-center justify-center cursor-pointer shrink-0"
                     >
-                      <span className="material-symbols-outlined text-lg">close</span>
+                      <MaterialIcon name="close" className="text-lg" />
                     </button>
                   </div>
 
@@ -766,9 +799,7 @@ export default function Projects() {
                         className="neu-raised px-4 py-2 rounded-xl bg-surface text-tertiary font-semibold hover:scale-[1.02] transition-transform inline-flex items-center gap-1.5"
                       >
                         <span>Open App</span>
-                        <span className="material-symbols-outlined text-sm">
-                          open_in_new
-                        </span>
+                        <MaterialIcon name="open_in_new" className="text-sm" />
                       </a>
                     )}
                     <a
@@ -778,11 +809,11 @@ export default function Projects() {
                       className="neu-raised px-4 py-2 rounded-xl bg-surface text-on-surface font-semibold hover:text-tertiary transition-colors inline-flex items-center gap-1.5"
                     >
                       <span>GitHub</span>
-                      <span className="material-symbols-outlined text-sm">code</span>
+                      <MaterialIcon name="code" className="text-sm" />
                     </a>
                   </div>
-                </motion.div>
-              </motion.div>
+                </m.div>
+              </m.div>
             )}
           </AnimatePresence>,
           document.body

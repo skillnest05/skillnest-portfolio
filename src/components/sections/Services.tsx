@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { services } from "@/lib/data";
+import MaterialIcon from "@/components/ui/MaterialIcon";
 
 function ServiceCard({
   service,
@@ -37,7 +38,7 @@ function ServiceCard({
   };
 
   return (
-    <motion.div
+    <m.div
       style={{ perspective: "900px" }}
       initial={{ opacity: 0, y: 24 }}
       whileInView={{ opacity: 1, y: 0 }}
@@ -47,7 +48,7 @@ function ServiceCard({
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
     >
-      <motion.div
+      <m.div
         animate={{
           rotateX: tilt.rx,
           rotateY: tilt.ry,
@@ -70,9 +71,7 @@ function ServiceCard({
                 hovered ? "scale-105" : ""
               }`}
             >
-              <span className="material-symbols-outlined text-3xl">
-                {service.icon}
-              </span>
+              <MaterialIcon name={service.icon} className="text-3xl" />
             </div>
             <span className="px-3 py-1 rounded-full bg-surface shadow-inner font-mono text-[11px] font-semibold text-outline">
               {service.number}
@@ -109,19 +108,23 @@ function ServiceCard({
             className={`neu-raised px-5 py-2.5 rounded-xl bg-surface inline-flex items-center gap-2 text-xs sm:text-sm font-semibold ${service.color} hover:scale-[1.03] active:scale-[0.98] transition-transform cursor-pointer group`}
           >
             <span>Request Service</span>
-            <span className="material-symbols-outlined text-base transition-transform group-hover:translate-x-1">
-              arrow_forward
-            </span>
+            <MaterialIcon
+              name="arrow_forward"
+              className="text-base transition-transform group-hover:translate-x-1"
+            />
           </button>
         </div>
-      </motion.div>
-    </motion.div>
+      </m.div>
+    </m.div>
   );
 }
 
 export default function Services() {
   return (
-    <section className="py-20 sm:py-24 px-4 sm:px-6 lg:px-12 relative z-10" id="services">
+    <section
+      className="below-fold-section py-20 sm:py-24 px-4 sm:px-6 lg:px-12 relative z-10"
+      id="services"
+    >
       <div className="max-w-7xl mx-auto flex flex-col items-center text-center">
         <span className="text-xs font-bold tracking-[0.25em] text-tertiary font-label uppercase">
           Services

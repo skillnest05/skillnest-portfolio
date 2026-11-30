@@ -1,29 +1,74 @@
+import dynamic from "next/dynamic";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Hero from "@/components/sections/Hero";
-import About from "@/components/sections/About";
-import Skills from "@/components/sections/Skills";
-import Projects from "@/components/sections/Projects";
-import Services from "@/components/sections/Services";
-import Contact from "@/components/sections/Contact";
 import ResumeFAB from "@/components/ResumeFAB";
+import MotionProvider from "@/components/MotionProvider";
+
+const About = dynamic(() => import("@/components/sections/About"));
+const Skills = dynamic(() => import("@/components/sections/Skills"));
+const Projects = dynamic(() => import("@/components/sections/Projects"));
+const Services = dynamic(() => import("@/components/sections/Services"));
+const Contact = dynamic(() => import("@/components/sections/Contact"));
 
 export default function Home() {
   return (
-    <>
-      {/* Background ambient glow blobs */}
-      <div className="fixed top-[-10%] left-[-10%] w-[45vw] h-[45vw] rounded-full bg-tertiary-container/20 blur-[130px] pointer-events-none z-0" />
-      <div className="fixed bottom-[-10%] right-[-10%] w-[40vw] h-[40vw] rounded-full bg-primary-container/20 blur-[140px] pointer-events-none z-0" />
+    <MotionProvider>
+      {/* Background ambient glow blobs via GPU-free radial gradients */}
+      <div
+        aria-hidden="true"
+        className="fixed -top-[18%] -left-[16%] w-[58vw] h-[58vw] rounded-full pointer-events-none z-0"
+        style={{
+          background:
+            "radial-gradient(circle, rgba(167, 139, 250, 0.18) 0%, rgba(167, 139, 250, 0) 68%)",
+        }}
+      />
+      <div
+        aria-hidden="true"
+        className="fixed -bottom-[18%] -right-[16%] w-[54vw] h-[54vw] rounded-full pointer-events-none z-0"
+        style={{
+          background:
+            "radial-gradient(circle, rgba(129, 140, 248, 0.18) 0%, rgba(129, 140, 248, 0) 68%)",
+        }}
+      />
 
       <Header />
 
       <main className="w-full pt-20 bg-surface relative z-10">
         <div className="flex flex-col w-full text-on-surface select-none relative overflow-x-hidden">
-          {/* Decorative ambient blobs */}
-          <div className="absolute top-[8%] left-[5%] w-72 h-72 rounded-full bg-tertiary/10 blur-[90px] pointer-events-none" />
-          <div className="absolute top-[28%] right-[8%] w-80 h-80 rounded-full bg-primary/10 blur-[100px] pointer-events-none" />
-          <div className="absolute top-[52%] left-[10%] w-96 h-96 rounded-full bg-tertiary/10 blur-[110px] pointer-events-none" />
-          <div className="absolute top-[75%] right-[5%] w-80 h-80 rounded-full bg-primary/10 blur-[95px] pointer-events-none" />
+          {/* Decorative ambient gradients */}
+          <div
+            aria-hidden="true"
+            className="absolute top-[280px] left-[2%] w-[420px] h-[420px] rounded-full pointer-events-none"
+            style={{
+              background:
+                "radial-gradient(circle, rgba(124, 58, 237, 0.1) 0%, rgba(124, 58, 237, 0) 70%)",
+            }}
+          />
+          <div
+            aria-hidden="true"
+            className="absolute top-[1450px] right-[4%] w-[460px] h-[460px] rounded-full pointer-events-none"
+            style={{
+              background:
+                "radial-gradient(circle, rgba(99, 102, 241, 0.1) 0%, rgba(99, 102, 241, 0) 70%)",
+            }}
+          />
+          <div
+            aria-hidden="true"
+            className="absolute top-[2650px] left-[6%] w-[520px] h-[520px] rounded-full pointer-events-none"
+            style={{
+              background:
+                "radial-gradient(circle, rgba(124, 58, 237, 0.09) 0%, rgba(124, 58, 237, 0) 70%)",
+            }}
+          />
+          <div
+            aria-hidden="true"
+            className="absolute top-[3850px] right-[2%] w-[460px] h-[460px] rounded-full pointer-events-none"
+            style={{
+              background:
+                "radial-gradient(circle, rgba(99, 102, 241, 0.1) 0%, rgba(99, 102, 241, 0) 70%)",
+            }}
+          />
 
           <Hero />
           <About />
@@ -36,6 +81,6 @@ export default function Home() {
 
       <ResumeFAB />
       <Footer />
-    </>
+    </MotionProvider>
   );
 }

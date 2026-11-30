@@ -203,6 +203,19 @@ export default function HeroShowcase() {
     let modeIndex = 0;
     let modeElapsed = 0;
     let rafId = 0;
+    let isInView = true;
+
+    // Preallocate projection & z-order buffers once to avoid 15k+ allocations/sec
+    const projected = particles.map((p, index) => ({
+      px: 0,
+      py: 0,
+      z: 0,
+      scale: 1,
+      energy: 0,
+      p,
+      index,
+    }));
+    const sortedIndices = Array.from({ length: PARTICLE_COUNT }, (_, i) => i);
 
     const getTargetPosition = (i: number, t: number): Vec3 => {
       const activeMode = modeRef.current;
@@ -301,16 +314,6 @@ export default function HeroShowcase() {
       const sinX = Math.sin(rotX);
 
       // Update particles toward target geometry + pointer magnet + shockwaves
-      const projected: {
-        px: number;
-        py: number;
-        z: number;
-        scale: number;
-        energy: number;
-        p: Particle;
-        index: number;
-      }[] = new Array(PARTICLE_COUNT);
-
       for (let i = 0; i < PARTICLE_COUNT; i++) {
         const p = particles[i];
         const target = getTargetPosition(i, time);
@@ -373,15 +376,12 @@ export default function HeroShowcase() {
         const finalZ = z2 + p.oz;
         const finalScale = fov / (fov + finalZ + 40);
 
-        projected[i] = {
-          px: centerX + (x1 + p.ox) * finalScale,
-          py: centerY + (y2 + p.oy) * finalScale,
-          z: finalZ,
-          scale: finalScale,
-          energy,
-          p,
-          index: i,
-        };
+        const slot = projected[i];
+        slot.px = centerX + (x1 + p.ox) * finalScale;
+        slot.py = centerY + (y2 + p.oy) * finalScale;
+        slot.z = finalZ;
+        slot.scale = finalScale;
+        slot.energy = energy;
       }
 
       // Advance shockwaves
@@ -503,9 +503,10 @@ export default function HeroShowcase() {
         ctx.stroke();
       }
 
-      // Depth-sort 3D nodes back-to-front before drawing
-      const sorted = [...projected].sort((a, b) => b.z - a.z);
-      for (const pt of sorted) {
+      // Depth-sort 3D nodes back-to-front before drawing (in-place index sort)
+      sortedIndices.sort((a, b) => projected[b].z - projected[a].z);
+      for (const idx of sortedIndices) {
+        const pt = projected[idx];
         const depthNorm = Math.max(
           0.15,
           Math.min(
@@ -541,8 +542,33 @@ export default function HeroShowcase() {
       }
       ctx.globalAlpha = 1;
 
-      rafId = window.requestAnimationFrame(render);
+      if (isInView && !document.hidden) {
+        rafId = window.requestAnimationFrame(render);
+      } else {
+        rafId = 0;
+      }
     };
+
+    const syncLoop = () => {
+      if (isInView && !document.hidden) {
+        if (!rafId) rafId = window.requestAnimationFrame(render);
+      } else if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        isInView = Boolean(entries[0]?.isIntersecting);
+        syncLoop();
+      },
+      { rootMargin: "200px 0px", threshold: 0.01 }
+    );
+    io.observe(container);
+
+    const handleVisibility = () => syncLoop();
+    document.addEventListener("visibilitychange", handleVisibility);
 
     const handlePointerMove = (e: PointerEvent) => {
       const rect = canvas.getBoundingClientRect();
@@ -592,7 +618,9 @@ export default function HeroShowcase() {
     rafId = window.requestAnimationFrame(render);
 
     return () => {
-      window.cancelAnimationFrame(rafId);
+      if (rafId) window.cancelAnimationFrame(rafId);
+      io.disconnect();
+      document.removeEventListener("visibilitychange", handleVisibility);
       ro.disconnect();
       canvas.removeEventListener("pointermove", handlePointerMove);
       canvas.removeEventListener("pointerdown", handlePointerDown);

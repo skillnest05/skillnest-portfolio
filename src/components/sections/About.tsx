@@ -1,8 +1,10 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { AnimatePresence, motion, useInView } from "framer-motion";
+import Image from "next/image";
+import { AnimatePresence, m, useInView } from "framer-motion";
 import { certificates, CV_URL, milestones } from "@/lib/data";
+import MaterialIcon from "@/components/ui/MaterialIcon";
 
 type RightPanelView = "milestones" | "certificates";
 
@@ -95,12 +97,12 @@ export default function About() {
 
   return (
     <section
-      className="py-20 sm:py-24 px-4 sm:px-6 lg:px-12 bg-surface-container-lowest/60 relative z-10"
+      className="below-fold-section py-20 sm:py-24 px-4 sm:px-6 lg:px-12 bg-surface-container-lowest/60 relative z-10"
       id="about"
     >
       <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
         {/* Left Column: Avatar + About Me Content + Action Buttons */}
-        <motion.div
+        <m.div
           className="lg:col-span-5 neu-raised rounded-3xl bg-surface p-6 sm:p-8 flex flex-col justify-between space-y-6"
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -110,10 +112,14 @@ export default function About() {
           {/* 3D Developer Studio Portrait */}
           <div className="neu-raised rounded-2xl bg-surface p-1.5 group">
             <div className="aspect-[16/9] w-full rounded-xl overflow-hidden bg-surface-container">
-              <img
+              <Image
                 alt="Dheeraj Tolani 3D Developer Studio Portrait"
                 className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-[1.03]"
                 src="/images/about-studio-avatar.jpg"
+                width={1376}
+                height={768}
+                sizes="(max-width: 1024px) 92vw, 460px"
+                loading="lazy"
               />
             </div>
           </div>
@@ -157,9 +163,10 @@ export default function About() {
                 className="neu-raised-fab px-4 py-3.5 rounded-2xl bg-tertiary text-on-tertiary font-semibold text-sm hover:bg-tertiary-container hover:text-on-tertiary-container transition-all flex items-center justify-center gap-2 group cursor-pointer whitespace-nowrap"
               >
                 <span>Download CV</span>
-                <span className="material-symbols-outlined text-lg group-hover:translate-y-0.5 transition-transform">
-                  download
-                </span>
+                <MaterialIcon
+                  name="download"
+                  className="text-lg group-hover:translate-y-0.5 transition-transform"
+                />
               </a>
 
               {/* Button 2: Certificates Switcher */}
@@ -179,9 +186,10 @@ export default function About() {
                     : "neu-raised text-on-surface hover:text-tertiary"
                 }`}
               >
-                <span className="material-symbols-outlined text-lg text-tertiary">
-                  workspace_premium
-                </span>
+                <MaterialIcon
+                  name="workspace_premium"
+                  className="text-lg text-tertiary"
+                />
                 <span>Certificates</span>
                 <span className="min-w-[1.5rem] h-6 px-2 rounded-full bg-surface text-[11px] font-mono font-bold text-tertiary inline-flex items-center justify-center shadow-[3px_3px_6px_rgba(46,48,64,0.16),-2px_-2px_5px_rgba(255,255,255,0.92)]">
                   {certificates.length}
@@ -192,7 +200,7 @@ export default function About() {
             {/* Helpful note when CV_URL placeholder is still "#" */}
             <AnimatePresence>
               {cvNotice && (
-                <motion.p
+                <m.p
                   initial={{ opacity: 0, y: -4 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -4 }}
@@ -202,14 +210,14 @@ export default function About() {
                   <code className="font-mono">public/cv.pdf</code> and set{" "}
                   <code className="font-mono">CV_URL = &quot;/cv.pdf&quot;</code>{" "}
                   in <code className="font-mono">src/lib/data.ts</code>.
-                </motion.p>
+                </m.p>
               )}
             </AnimatePresence>
           </div>
-        </motion.div>
+        </m.div>
 
         {/* Right Column: Equal-Height Milestones / Certificates Panel */}
-        <motion.div
+        <m.div
           ref={rightPanelRef}
           className="lg:col-span-7 relative h-[580px] sm:h-[640px] lg:h-auto scroll-mt-24"
           initial={{ opacity: 0, y: 20 }}
@@ -222,9 +230,10 @@ export default function About() {
             <div className="flex items-center justify-between gap-3 pb-4 border-b border-outline-variant/40 shrink-0">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl neu-inset bg-surface flex items-center justify-center text-tertiary shrink-0">
-                  <span className="material-symbols-outlined text-lg">
-                    {isCertificatesActive ? "workspace_premium" : "timeline"}
-                  </span>
+                  <MaterialIcon
+                    name={isCertificatesActive ? "workspace_premium" : "timeline"}
+                    className="text-lg"
+                  />
                 </div>
                 <div>
                   <h3 className="text-sm sm:text-base font-headline font-bold text-on-surface leading-tight">
@@ -249,9 +258,7 @@ export default function About() {
                   onClick={() => switchRightPanel("milestones")}
                   className="w-9 h-9 rounded-full neu-raised bg-surface text-on-surface-variant hover:text-tertiary hover:scale-105 active:scale-95 transition-all flex items-center justify-center cursor-pointer shrink-0"
                 >
-                  <span className="material-symbols-outlined text-lg">
-                    close
-                  </span>
+                  <MaterialIcon name="close" className="text-lg" />
                 </button>
               )}
             </div>
@@ -260,9 +267,7 @@ export default function About() {
             {isCertificatesActive && (
               <div className="pt-4 pb-3 space-y-3 shrink-0">
                 <div className="neu-inset rounded-xl bg-surface px-3.5 py-2 flex items-center gap-2">
-                  <span className="material-symbols-outlined text-base text-outline">
-                    search
-                  </span>
+                  <MaterialIcon name="search" className="text-base text-outline" />
                   <input
                     type="search"
                     suppressHydrationWarning
@@ -280,9 +285,7 @@ export default function About() {
                       onClick={() => setSearchQuery("")}
                       className="text-outline hover:text-tertiary transition-colors flex items-center cursor-pointer"
                     >
-                      <span className="material-symbols-outlined text-base">
-                        close
-                      </span>
+                      <MaterialIcon name="close" className="text-base" />
                     </button>
                   )}
                 </div>
@@ -322,7 +325,7 @@ export default function About() {
             >
               <AnimatePresence mode="wait">
                 {!isCertificatesActive ? (
-                  <motion.div
+                  <m.div
                     key="milestones-panel"
                     initial={{ opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -333,9 +336,9 @@ export default function About() {
                       {/* Vertical timeline track */}
                       <div className="absolute left-2.5 top-3 bottom-3 w-0.5 bg-tertiary-container/60" />
 
-                      {milestones.map((m, i) => (
-                        <motion.div
-                          key={`${m.year}-${m.title}`}
+                      {milestones.map((milestone, i) => (
+                        <m.div
+                          key={`${milestone.year}-${milestone.title}`}
                           initial={{ opacity: 0, x: -16 }}
                           animate={
                             isRightPanelInView
@@ -350,30 +353,30 @@ export default function About() {
                           className="relative group"
                         >
                           <div
-                            className={`absolute -left-[19px] top-4 w-3 h-3 rounded-full ${m.dotColor} ring-4 ring-surface`}
+                            className={`absolute -left-[19px] top-4 w-3 h-3 rounded-full ${milestone.dotColor} ring-4 ring-surface`}
                           />
                           <div className="neu-raised p-4 rounded-2xl bg-surface transition-transform duration-200 group-hover:-translate-y-0.5">
                             <div className="flex items-center justify-between gap-2 text-xs font-semibold">
-                              <span className={`${m.yearColor} font-label`}>
-                                {m.year}
+                              <span className={`${milestone.yearColor} font-label`}>
+                                {milestone.year}
                               </span>
                               <span className="px-2.5 py-0.5 rounded-md bg-surface-container text-on-surface-variant text-[11px]">
-                                {m.label}
+                                {milestone.label}
                               </span>
                             </div>
                             <h4 className="text-sm font-semibold text-on-surface mt-1.5">
-                              {m.title}
+                              {milestone.title}
                             </h4>
                             <p className="text-xs text-on-surface-variant mt-1 leading-relaxed">
-                              {m.description}
+                              {milestone.description}
                             </p>
                           </div>
-                        </motion.div>
+                        </m.div>
                       ))}
                     </div>
-                  </motion.div>
+                  </m.div>
                 ) : (
-                  <motion.div
+                  <m.div
                     key="certificates-panel"
                     initial={{ opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -383,7 +386,7 @@ export default function About() {
                     {filteredCertificates.length > 0 ? (
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
                         {filteredCertificates.map((cert, i) => (
-                          <motion.article
+                          <m.article
                             key={cert.id}
                             initial={{ opacity: 0, scale: 0.97 }}
                             animate={{ opacity: 1, scale: 1 }}
@@ -402,9 +405,7 @@ export default function About() {
                                     "bg-surface-container"
                                   } ${cert.accentColor}`}
                                 >
-                                  <span className="material-symbols-outlined text-xl">
-                                    {cert.icon}
-                                  </span>
+                                  <MaterialIcon name={cert.icon} className="text-xl" />
                                 </div>
                                 <div className="flex items-center gap-1.5">
                                   <span className="px-2 py-0.5 rounded-md bg-surface-container text-on-surface-variant font-mono text-[10px] font-semibold">
@@ -446,9 +447,7 @@ export default function About() {
                                   </span>
                                 ) : (
                                   <span className="inline-flex items-center gap-1 text-emerald-600 font-medium">
-                                    <span className="material-symbols-outlined text-xs">
-                                      verified
-                                    </span>
+                                    <MaterialIcon name="verified" className="text-xs" />
                                     Completed
                                   </span>
                                 )}
@@ -461,14 +460,12 @@ export default function About() {
                                     className="inline-flex items-center gap-1 font-semibold text-tertiary hover:underline"
                                   >
                                     <span>Verify</span>
-                                    <span className="material-symbols-outlined text-xs">
-                                      open_in_new
-                                    </span>
+                                    <MaterialIcon name="open_in_new" className="text-xs" />
                                   </a>
                                 )}
                               </div>
                             </div>
-                          </motion.article>
+                          </m.article>
                         ))}
                       </div>
                     ) : (
@@ -480,7 +477,7 @@ export default function About() {
                         }}
                       />
                     )}
-                  </motion.div>
+                  </m.div>
                 )}
               </AnimatePresence>
             </div>
@@ -499,15 +496,13 @@ export default function About() {
                   onClick={scrollListToTop}
                   className="neu-raised px-2.5 py-1 rounded-lg bg-surface text-tertiary font-semibold inline-flex items-center gap-1 hover:scale-105 transition-transform cursor-pointer"
                 >
-                  <span className="material-symbols-outlined text-xs">
-                    arrow_upward
-                  </span>
+                  <MaterialIcon name="arrow_upward" className="text-xs" />
                   <span>Top</span>
                 </button>
               )}
             </div>
           </div>
-        </motion.div>
+        </m.div>
       </div>
     </section>
   );
@@ -522,9 +517,7 @@ function EmptyFilterState({
 }) {
   return (
     <div className="neu-inset rounded-2xl bg-surface p-8 text-center flex flex-col items-center justify-center gap-3 my-4">
-      <span className="material-symbols-outlined text-3xl text-outline">
-        search_off
-      </span>
+      <MaterialIcon name="search_off" className="text-3xl text-outline" />
       <p className="text-sm font-medium text-on-surface-variant">
         No matching {label} found for your current filter.
       </p>

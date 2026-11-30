@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import MaterialIcon from "@/components/ui/MaterialIcon";
 import { upload } from "@vercel/blob/client";
 import { projects } from "@/lib/data";
 import {
@@ -184,7 +185,7 @@ export default function MediaVaultPage() {
             href="/#projects"
             className="neu-raised px-4 py-2.5 rounded-xl bg-surface text-xs sm:text-sm font-semibold text-tertiary hover:scale-[1.02] transition-transform inline-flex items-center gap-1.5"
           >
-            <span className="material-symbols-outlined text-base">arrow_back</span>
+            <MaterialIcon name="arrow_back" className="text-base" />
             <span>Back to Portfolio</span>
           </Link>
         </div>
@@ -360,7 +361,7 @@ export default function MediaVaultPage() {
                     className="neu-raised p-2 rounded-xl bg-surface text-error hover:scale-105 transition-transform cursor-pointer"
                     title="Delete blob"
                   >
-                    <span className="material-symbols-outlined text-base">delete</span>
+                    <MaterialIcon name="delete" className="text-base" />
                   </button>
                 </div>
               </div>

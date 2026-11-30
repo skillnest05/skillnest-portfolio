@@ -1,3 +1,5 @@
+import type { MaterialIconName } from "@/components/ui/MaterialIcon";
+
 // ── Project data (sourced from https://github.com/skillnest05) ──
 export interface Project {
   slug: string;
@@ -120,7 +122,7 @@ export type ServiceKey = "fullstack" | "frontend" | "aiml" | "uiux";
 export const services: {
   id: ServiceKey;
   number: string;
-  icon: string;
+  icon: MaterialIconName;
   title: string;
   description: string;
   color: "text-tertiary" | "text-primary";
@@ -238,7 +240,7 @@ export interface Certificate {
   issuer: string;
   date: string;
   category: string;
-  icon: string;
+  icon: MaterialIconName;
   accentColor: string;
   credentialId?: string;
   verifyUrl?: string;
@@ -326,7 +328,7 @@ export type OrbitId = "inner" | "middle" | "outer";
 
 export const skillCategories: {
   orbitId: OrbitId;
-  icon: string;
+  icon: MaterialIconName;
   iconColor: string;
   title: string;
   subtitle: string;

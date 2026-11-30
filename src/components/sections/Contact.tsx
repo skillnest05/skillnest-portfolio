@@ -1,14 +1,24 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import Image from "next/image";
+import { AnimatePresence, m } from "framer-motion";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { contactSchema, type ContactFormValues } from "@/lib/contact-schema";
+import MaterialIcon, { type MaterialIconName } from "@/components/ui/MaterialIcon";
 
 const ORBIT_TICKS = Array.from({ length: 24 }, (_, idx) => idx * 15);
 
-const collaborationSteps = [
+const collaborationSteps: {
+  step: string;
+  tag: string;
+  title: string;
+  description: string;
+  icon: MaterialIconName;
+  dotColor: string;
+  accentText: string;
+}[] = [
   {
     step: "Step 01",
     tag: "Within 24h",
@@ -120,7 +130,7 @@ export default function Contact() {
 
   return (
     <section
-      className="py-20 sm:py-24 px-4 sm:px-6 lg:px-12 bg-surface-container-lowest/60 relative z-10"
+      className="below-fold-section py-20 sm:py-24 px-4 sm:px-6 lg:px-12 bg-surface-container-lowest/60 relative z-10"
       id="contact"
     >
       <div className="max-w-7xl mx-auto">
@@ -141,7 +151,7 @@ export default function Contact() {
         {/* Two-Column Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
           {/* Left: Form Column -> Transitions into Sent Animation View on Success */}
-          <motion.div
+          <m.div
             className="lg:col-span-7 neu-raised p-5 sm:p-8 lg:p-10 rounded-3xl bg-surface flex flex-col justify-between relative overflow-hidden"
             initial={{ opacity: 0, y: 30 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -150,7 +160,7 @@ export default function Contact() {
           >
             <AnimatePresence mode="wait">
               {submitStatus === "sent" ? (
-                <motion.div
+                <m.div
                   key="sent-view"
                   className="flex-1 flex flex-col items-center justify-center text-center py-6 space-y-6"
                   initial={{ opacity: 0, scale: 0.96 }}
@@ -164,7 +174,7 @@ export default function Contact() {
                     style={{ perspective: "800px" }}
                   >
                     {/* Ring 1: Outer Raised Compass Ring with Light Sweep & 24 Rippling Ticks */}
-                    <motion.div
+                    <m.div
                       className="w-52 h-52 sm:w-60 sm:h-60 rounded-full neu-raised bg-surface flex items-center justify-center relative"
                       animate={{
                         rotateX: [-3, 3, -3],
@@ -176,7 +186,7 @@ export default function Contact() {
                         ease: "easeInOut",
                       }}
                     >
-                      <motion.div
+                      <m.div
                         className="absolute inset-0 rounded-full pointer-events-none"
                         animate={{ rotate: 360 }}
                         transition={{
@@ -194,7 +204,7 @@ export default function Contact() {
                         }}
                       />
 
-                      <motion.div
+                      <m.div
                         className="absolute inset-2 rounded-full pointer-events-none"
                         animate={{ rotate: 360 }}
                         transition={{
@@ -204,7 +214,7 @@ export default function Contact() {
                         }}
                       >
                         {ORBIT_TICKS.map((deg, idx) => (
-                          <motion.span
+                          <m.span
                             key={deg}
                             className="absolute top-0 left-1/2 -translate-x-1/2 origin-[50%_96px] sm:origin-[50%_112px]"
                             style={{ transform: `rotate(${deg}deg)` }}
@@ -223,13 +233,13 @@ export default function Contact() {
                                   : "w-0.5 h-1.5 bg-outline/60"
                               }`}
                             />
-                          </motion.span>
+                          </m.span>
                         ))}
-                      </motion.div>
+                      </m.div>
 
                       {/* Ring 2: Recessed Well with Counter-Rotating Sheen & Expanding Signal Ripple */}
                       <div className="w-38 h-38 sm:w-44 sm:h-44 rounded-full bg-surface shadow-inner flex items-center justify-center relative overflow-hidden">
-                        <motion.div
+                        <m.div
                           className="absolute inset-0 rounded-full pointer-events-none"
                           animate={{ rotate: -360 }}
                           transition={{
@@ -243,7 +253,7 @@ export default function Contact() {
                           }}
                         />
 
-                        <motion.div
+                        <m.div
                           className="absolute inset-3 rounded-full pointer-events-none"
                           animate={{
                             scale: [0.88, 1.16],
@@ -258,7 +268,7 @@ export default function Contact() {
                         />
 
                         {/* Ring 3: Inner Raised Pad with Paper Plane Launch + Check Bloom */}
-                        <motion.div
+                        <m.div
                           className="w-28 h-28 sm:w-32 sm:h-32 rounded-full neu-raised-fab bg-surface flex items-center justify-center relative overflow-visible z-10"
                           animate={{ scale: [1, 1.03, 1] }}
                           transition={{
@@ -268,7 +278,7 @@ export default function Contact() {
                           }}
                         >
                           {/* Launching Paper Plane */}
-                          <motion.div
+                          <m.div
                             className="absolute flex items-center justify-center"
                             initial={{ x: 0, y: 0, scale: 1, opacity: 1 }}
                             animate={{
@@ -280,10 +290,10 @@ export default function Contact() {
                             transition={{ duration: 0.75, ease: "easeIn" }}
                           >
                             <PaperPlaneIcon />
-                          </motion.div>
+                          </m.div>
 
                           {/* Emerald Dispatched Icon Bloom */}
-                          <motion.div
+                          <m.div
                             className="w-16 h-16 rounded-2xl bg-surface shadow-inner flex items-center justify-center text-emerald-500"
                             initial={{ scale: 0, opacity: 0 }}
                             animate={{ scale: 1, opacity: 1 }}
@@ -293,13 +303,14 @@ export default function Contact() {
                               stiffness: 220,
                             }}
                           >
-                            <span className="material-symbols-outlined text-4xl">
-                              mark_email_read
-                            </span>
-                          </motion.div>
-                        </motion.div>
+                            <MaterialIcon
+                              name="mark_email_read"
+                              className="text-4xl"
+                            />
+                          </m.div>
+                        </m.div>
                       </div>
-                    </motion.div>
+                    </m.div>
                   </div>
 
                   {/* Sent Confirmation Copy & Action */}
@@ -324,14 +335,12 @@ export default function Contact() {
                     onClick={() => setSubmitStatus("idle")}
                     type="button"
                   >
-                    <span className="material-symbols-outlined text-base">
-                      edit
-                    </span>
+                    <MaterialIcon name="edit" className="text-base" />
                     <span>Send Another Message</span>
                   </button>
-                </motion.div>
+                </m.div>
               ) : (
-                <motion.form
+                <m.form
                   key="contact-form"
                   className="flex-1 flex flex-col space-y-5"
                   initial={{ opacity: 0 }}
@@ -460,17 +469,16 @@ export default function Contact() {
                   >
                     {submitStatus === "sending" ? (
                       <>
-                        <span className="material-symbols-outlined animate-spin text-lg">
-                          sync
-                        </span>
+                        <MaterialIcon name="sync" className="animate-spin text-lg" />
                         <span>Sending...</span>
                       </>
                     ) : (
                       <>
                         <span>Send Message</span>
-                        <span className="material-symbols-outlined text-lg group-hover:translate-x-1 transition-transform">
-                          rocket_launch
-                        </span>
+                        <MaterialIcon
+                          name="rocket_launch"
+                          className="text-lg group-hover:translate-x-1 transition-transform"
+                        />
                       </>
                     )}
                   </button>
@@ -480,13 +488,13 @@ export default function Contact() {
                       {serverError}
                     </div>
                   )}
-                </motion.form>
+                </m.form>
               )}
             </AnimatePresence>
-          </motion.div>
+          </m.div>
 
           {/* Right: "How We'll Work Together" 3-Step Timeline Card (matches About & Services) */}
-          <motion.div
+          <m.div
             className="lg:col-span-5 neu-raised p-5 sm:p-8 lg:p-10 rounded-3xl bg-surface flex flex-col justify-between relative overflow-hidden"
             initial={{ opacity: 0, y: 30 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -498,9 +506,12 @@ export default function Contact() {
               aria-hidden="true"
               className="absolute inset-0 pointer-events-none select-none overflow-hidden"
             >
-              <img
+              <Image
                 alt=""
-                className="w-full h-full object-cover object-center opacity-85"
+                className="object-cover object-center opacity-85"
+                fill
+                sizes="(max-width: 1024px) 92vw, 480px"
+                loading="lazy"
                 src="/images/contact-collab-bg.jpg"
               />
               {/* Soft airy clay wash to keep header & footer legible */}
@@ -509,9 +520,7 @@ export default function Contact() {
 
             <div className="relative z-10">
               <h3 className="text-sm font-semibold tracking-wider uppercase text-on-surface flex items-center gap-2">
-                <span className="material-symbols-outlined text-tertiary text-base">
-                  timeline
-                </span>
+                <MaterialIcon name="timeline" className="text-tertiary text-base" />
                 How We&apos;ll Work Together
               </h3>
               <p className="text-xs sm:text-sm text-on-surface/90 mt-2 leading-relaxed font-medium">
@@ -525,7 +534,7 @@ export default function Contact() {
               <div className="absolute left-2.5 top-3 bottom-3 w-0.5 bg-tertiary-container/70" />
 
               {collaborationSteps.map((item, i) => (
-                <motion.div
+                <m.div
                   key={item.step}
                   className="relative group"
                   initial={{ opacity: 0, x: -16 }}
@@ -540,9 +549,7 @@ export default function Contact() {
                     <div
                       className={`w-11 h-11 rounded-xl bg-surface/90 shadow-inner flex items-center justify-center ${item.accentText} flex-shrink-0`}
                     >
-                      <span className="material-symbols-outlined text-xl">
-                        {item.icon}
-                      </span>
+                      <MaterialIcon name={item.icon} className="text-xl" />
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
@@ -561,17 +568,15 @@ export default function Contact() {
                       </p>
                     </div>
                   </div>
-                </motion.div>
+                </m.div>
               ))}
             </div>
 
             <div className="relative z-10 p-3.5 rounded-xl bg-surface/75 backdrop-blur-md shadow-inner flex flex-wrap items-center justify-center gap-2 text-xs font-medium text-on-surface text-center">
-              <span className="material-symbols-outlined text-sm text-tertiary">
-                verified
-              </span>
+              <MaterialIcon name="verified" className="text-sm text-tertiary" />
               <span>Clear communication • Clean code • On-time delivery</span>
             </div>
-          </motion.div>
+          </m.div>
         </div>
       </div>
     </section>

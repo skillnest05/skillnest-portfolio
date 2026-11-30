@@ -1,5 +1,7 @@
 "use client";
 
+import MaterialIcon from "@/components/ui/MaterialIcon";
+
 export function GitHubIcon({ className }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="currentColor">
@@ -39,10 +41,6 @@ export function SocialIcon({
     case "twitter":
       return <TwitterIcon className={className ?? "w-4 h-4"} />;
     case "email":
-      return (
-        <span className="material-symbols-outlined text-xl">
-          alternate_email
-        </span>
-      );
+      return <MaterialIcon name="alternate_email" className="text-xl" />;
   }
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { navLinks } from "@/lib/data";
 import SkillnestLogo from "@/components/ui/SkillnestLogo";
 
@@ -128,7 +128,7 @@ export default function Header() {
         {/* Mobile Dropdown Navigation Drawer */}
         <AnimatePresence>
           {mobileMenuOpen && (
-            <motion.div
+            <m.div
               id="mobile-nav-menu"
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: "auto" }}
@@ -164,7 +164,7 @@ export default function Header() {
                   );
                 })}
               </nav>
-            </motion.div>
+            </m.div>
           )}
         </AnimatePresence>
       </header>
@@ -172,7 +172,7 @@ export default function Header() {
       {/* Backdrop overlay when mobile menu is open */}
       <AnimatePresence>
         {mobileMenuOpen && (
-          <motion.div
+          <m.div
             aria-hidden="true"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}

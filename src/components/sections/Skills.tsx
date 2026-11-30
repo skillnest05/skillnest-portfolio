@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { AnimatePresence, m } from "framer-motion";
 import {
   skillCategories,
   solarOrbits,
@@ -10,6 +10,7 @@ import {
   type SolarPlanet,
 } from "@/lib/data";
 import { TechPlanetIcon } from "@/components/ui/TechPlanetIcon";
+import MaterialIcon from "@/components/ui/MaterialIcon";
 
 /* Deterministic background starfield speckles for the Silk clay observatory */
 const STARFIELD = [
@@ -74,6 +75,7 @@ function getOrbitMetrics(width: number): OrbitRadii {
 export default function Skills() {
   const stageRef = useRef<HTMLDivElement>(null);
   const [stageWidth, setStageWidth] = useState(800);
+  const [isStageVisible, setIsStageVisible] = useState(false);
   const [hoveredPlanet, setHoveredPlanet] = useState<{
     orbit: SolarOrbit;
     planet: SolarPlanet;
@@ -89,7 +91,19 @@ export default function Skills() {
     update();
     const ro = new ResizeObserver(update);
     ro.observe(el);
-    return () => ro.disconnect();
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        setIsStageVisible(Boolean(entries[0]?.isIntersecting));
+      },
+      { rootMargin: "200px 0px", threshold: 0.01 }
+    );
+    io.observe(el);
+
+    return () => {
+      ro.disconnect();
+      io.disconnect();
+    };
   }, []);
 
   const metrics = getOrbitMetrics(stageWidth);
@@ -98,7 +112,10 @@ export default function Skills() {
   const isCompact = stageWidth < 480;
 
   return (
-    <section className="py-24 px-4 sm:px-6 lg:px-12 relative z-10" id="skills">
+    <section
+      className="below-fold-section py-24 px-4 sm:px-6 lg:px-12 relative z-10"
+      id="skills"
+    >
       <div className="max-w-7xl mx-auto flex flex-col items-center text-center">
         {/* Section Header */}
         <span className="text-xs font-bold tracking-[0.25em] text-tertiary font-label uppercase">
@@ -115,39 +132,35 @@ export default function Skills() {
         {/* Planetary Solar System Card */}
         <div
           ref={stageRef}
-          className="mt-10 sm:mt-12 w-full max-w-4xl rounded-3xl neu-raised bg-surface relative overflow-hidden flex flex-col justify-between"
+          className={`mt-10 sm:mt-12 w-full max-w-4xl rounded-3xl neu-raised bg-surface relative overflow-hidden flex flex-col justify-between ${
+            isStageVisible ? "" : "perf-paused-subtree"
+          }`}
         >
           {/* Subtle Silk-compatible solar cosmic nebula glows */}
           <div className="absolute inset-0 pointer-events-none overflow-hidden">
             <div
-              className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-56 h-56 sm:w-80 sm:h-80 rounded-full blur-[70px] transition-colors duration-500"
+              className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-72 sm:w-96 sm:h-96 rounded-full transition-opacity duration-500"
               style={{
-                backgroundColor: focusedOrbit
-                  ? `${focusedOrbit.color}22`
-                  : "rgba(124, 58, 237, 0.10)",
+                background: focusedOrbit
+                  ? `radial-gradient(circle, ${focusedOrbit.color}26 0%, ${focusedOrbit.color}00 70%)`
+                  : "radial-gradient(circle, rgba(124, 58, 237, 0.14) 0%, rgba(124, 58, 237, 0) 70%)",
               }}
             />
             {STARFIELD.map((star, idx) => (
-              <motion.span
+              <span
                 key={idx}
-                className="absolute rounded-full"
-                style={{
-                  left: `${star.x}%`,
-                  top: `${star.y}%`,
-                  width: `${star.size}px`,
-                  height: `${star.size}px`,
-                  backgroundColor: star.color,
-                }}
-                animate={{
-                  opacity: [0.15, 0.55, 0.15],
-                  scale: [0.85, 1.25, 0.85],
-                }}
-                transition={{
-                  duration: star.dur,
-                  delay: star.delay,
-                  repeat: Infinity,
-                  ease: "easeInOut",
-                }}
+                className="star-twinkle absolute rounded-full"
+                style={
+                  {
+                    left: `${star.x}%`,
+                    top: `${star.y}%`,
+                    width: `${star.size}px`,
+                    height: `${star.size}px`,
+                    backgroundColor: star.color,
+                    "--twinkle-dur": `${star.dur}s`,
+                    "--twinkle-delay": `${star.delay}s`,
+                  } as CSSProperties
+                }
               />
             ))}
           </div>
@@ -156,7 +169,7 @@ export default function Skills() {
           <div className="relative z-30 pt-4 px-4 min-h-[48px] flex items-center justify-center pointer-events-none">
             <AnimatePresence mode="wait">
               {hoveredPlanet ? (
-                <motion.div
+                <m.div
                   key={hoveredPlanet.planet.id}
                   initial={{ opacity: 0, y: -6, scale: 0.96 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -181,9 +194,9 @@ export default function Skills() {
                   <span className="text-on-surface-variant font-mono text-[11px]">
                     {hoveredPlanet.planet.role}
                   </span>
-                </motion.div>
+                </m.div>
               ) : focusedOrbit ? (
-                <motion.div
+                <m.div
                   key={focusedOrbit.id}
                   initial={{ opacity: 0, y: -6 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -205,9 +218,9 @@ export default function Skills() {
                   <span className="text-on-surface-variant text-[11px]">
                     {focusedOrbit.themeLabel}
                   </span>
-                </motion.div>
+                </m.div>
               ) : (
-                <motion.div
+                <m.div
                   key="idle-telemetry"
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 0.75 }}
@@ -215,7 +228,7 @@ export default function Skills() {
                   className="px-3.5 py-1 rounded-full bg-surface shadow-inner text-[10px] sm:text-[11px] font-mono text-on-surface-variant tracking-wider uppercase"
                 >
                   Hover any planet to link beam
-                </motion.div>
+                </m.div>
               )}
             </AnimatePresence>
           </div>
@@ -232,32 +245,31 @@ export default function Skills() {
               const isOrbitActive = focusedOrbitId === orbit.id;
               const isDimmed =
                 focusedOrbitId !== null && focusedOrbitId !== orbit.id;
-              const fullTurn = orbit.direction * 360;
+              const isClockwise = orbit.direction === 1;
 
               return (
-                <motion.div
+                <div
                   key={orbit.id}
-                  className="absolute rounded-full pointer-events-none transition-[border-color,box-shadow,opacity] duration-300"
-                  style={{
-                    width: `${diameter}px`,
-                    height: `${diameter}px`,
-                    borderWidth: isOrbitActive ? "1.75px" : "1.25px",
-                    borderStyle: isOrbitActive ? "solid" : "dashed",
-                    borderColor: isOrbitActive
-                      ? orbit.color
-                      : `${orbit.color}48`,
-                    boxShadow: isOrbitActive
-                      ? `0 0 18px ${orbit.color}28, inset 0 0 14px ${orbit.color}18`
-                      : "none",
-                    opacity: isDimmed ? 0.45 : 1,
-                    zIndex: isOrbitActive ? 15 : 10,
-                  }}
-                  animate={{ rotate: fullTurn }}
-                  transition={{
-                    duration: orbit.durationSec,
-                    repeat: Infinity,
-                    ease: "linear",
-                  }}
+                  className={`absolute rounded-full pointer-events-none transition-[border-color,box-shadow,opacity] duration-300 ${
+                    isClockwise ? "orbit-spin-cw" : "orbit-spin-ccw"
+                  }`}
+                  style={
+                    {
+                      width: `${diameter}px`,
+                      height: `${diameter}px`,
+                      "--orbit-dur": `${orbit.durationSec}s`,
+                      borderWidth: isOrbitActive ? "1.75px" : "1.25px",
+                      borderStyle: isOrbitActive ? "solid" : "dashed",
+                      borderColor: isOrbitActive
+                        ? orbit.color
+                        : `${orbit.color}48`,
+                      boxShadow: isOrbitActive
+                        ? `0 0 18px ${orbit.color}28, inset 0 0 14px ${orbit.color}18`
+                        : "none",
+                      opacity: isDimmed ? 0.45 : 1,
+                      zIndex: isOrbitActive ? 15 : 10,
+                    } as CSSProperties
+                  }
                 >
                   {orbit.planets.map((planet) => {
                     const isPlanetHovered = hoveredPlanet?.planet.id === planet.id;
@@ -288,7 +300,7 @@ export default function Skills() {
                         >
                           {/* Traveling energy bead along the beam on hover */}
                           {isPlanetHovered && (
-                            <motion.span
+                            <m.span
                               className="absolute left-1/2 -translate-x-1/2 w-2 h-2 rounded-full"
                               style={{
                                 backgroundColor: orbit.color,
@@ -318,13 +330,15 @@ export default function Skills() {
                             }}
                           >
                             {/* Counter-rotate smoothly against orbit spin so label stays 100% upright */}
-                            <motion.div
-                              animate={{ rotate: -fullTurn }}
-                              transition={{
-                                duration: orbit.durationSec,
-                                repeat: Infinity,
-                                ease: "linear",
-                              }}
+                            <div
+                              className={
+                                isClockwise ? "orbit-spin-ccw" : "orbit-spin-cw"
+                              }
+                              style={
+                                {
+                                  "--orbit-dur": `${orbit.durationSec}s`,
+                                } as CSSProperties
+                              }
                             >
                               <button
                                 type="button"
@@ -370,37 +384,27 @@ export default function Skills() {
                                   }
                                 />
                               </button>
-                            </motion.div>
+                            </div>
                           </div>
                         </div>
                       </div>
                     );
                   })}
-                </motion.div>
+                </div>
               );
             })}
 
             {/* Center <MERN/> Core Sun */}
             <div className="relative z-20 flex items-center justify-center">
               {/* Pulsing Solar Corona Aura */}
-              <motion.div
-                className="absolute rounded-full pointer-events-none"
+              <div
+                className="corona-pulse absolute rounded-full pointer-events-none"
                 style={{
-                  width: `${metrics.sunSize + (isCompact ? 22 : 34)}px`,
-                  height: `${metrics.sunSize + (isCompact ? 22 : 34)}px`,
-                  backgroundColor: focusedOrbit
-                    ? `${focusedOrbit.color}26`
-                    : "rgba(124, 58, 237, 0.14)",
-                  filter: "blur(12px)",
-                }}
-                animate={{
-                  scale: focusedOrbit ? [1, 1.18, 1] : [1, 1.1, 1],
-                  opacity: focusedOrbit ? [0.65, 1, 0.65] : [0.45, 0.75, 0.45],
-                }}
-                transition={{
-                  duration: 2.8,
-                  repeat: Infinity,
-                  ease: "easeInOut",
+                  width: `${metrics.sunSize + (isCompact ? 34 : 52)}px`,
+                  height: `${metrics.sunSize + (isCompact ? 34 : 52)}px`,
+                  background: focusedOrbit
+                    ? `radial-gradient(circle, ${focusedOrbit.color}35 0%, ${focusedOrbit.color}00 70%)`
+                    : "radial-gradient(circle, rgba(124, 58, 237, 0.22) 0%, rgba(124, 58, 237, 0) 70%)",
                 }}
               />
 
@@ -477,7 +481,7 @@ export default function Skills() {
           {skillCategories.map((cat) => {
             const isMatchingOrbit = focusedOrbitId === cat.orbitId;
             return (
-              <motion.div
+              <m.div
                 key={cat.title}
                 className={`neu-raised p-5 sm:p-6 rounded-2xl bg-surface flex flex-col space-y-4 transition-all duration-300 ${
                   isMatchingOrbit ? "-translate-y-1" : ""
@@ -493,9 +497,7 @@ export default function Skills() {
                   <div
                     className={`w-10 h-10 rounded-xl neu-raised bg-surface flex items-center justify-center ${cat.iconColor}`}
                   >
-                    <span className="material-symbols-outlined">
-                      {cat.icon}
-                    </span>
+                    <MaterialIcon name={cat.icon} className="text-2xl" />
                   </div>
                   <div>
                     <h4 className="font-headline font-semibold text-on-surface text-base">
@@ -518,7 +520,7 @@ export default function Skills() {
                     </span>
                   ))}
                 </div>
-              </motion.div>
+              </m.div>
             );
           })}
         </div>

@@ -1,4 +1,5 @@
 import { CV_URL } from "@/lib/data";
+import MaterialIcon from "@/components/ui/MaterialIcon";
 
 export default function ResumeFAB() {
   const hasCv = CV_URL !== "#";
@@ -17,7 +18,7 @@ export default function ResumeFAB() {
         download={hasCv ? "Dheeraj-Tolani-CV.pdf" : undefined}
         href={hasCv ? CV_URL : "#about"}
       >
-        <span className="material-symbols-outlined text-2xl">download</span>
+        <MaterialIcon name="download" className="text-2xl" />
       </a>
     </aside>
   );
