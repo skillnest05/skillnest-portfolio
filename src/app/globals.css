@@ -1,0 +1,176 @@
+@import "tailwindcss";
+
+/* ── Neumorphic Design Tokens (Silk Theme) ── */
+@theme inline {
+  /* Core palette */
+  --color-primary: #6366f1;
+  --color-primary-container: #818cf8;
+  --color-primary-fixed: #e0e2ff;
+  --color-primary-fixed-dim: #a5b4fc;
+  --color-on-primary: #ffffff;
+  --color-on-primary-container: #e0e2ff;
+  --color-on-primary-fixed: #1e1b4b;
+  --color-on-primary-fixed-variant: #4338ca;
+  --color-inverse-primary: #a5b4fc;
+
+  --color-secondary: #6c6e7e;
+  --color-secondary-container: #d8dae6;
+  --color-secondary-fixed: #d8dae6;
+  --color-secondary-fixed-dim: #b8baca;
+  --color-on-secondary: #ffffff;
+  --color-on-secondary-container: #585a68;
+  --color-on-secondary-fixed: #1a1b26;
+  --color-on-secondary-fixed-variant: #404252;
+
+  --color-tertiary: #7c3aed;
+  --color-tertiary-container: #a78bfa;
+  --color-tertiary-fixed: #ede9fe;
+  --color-tertiary-fixed-dim: #c4b5fd;
+  --color-on-tertiary: #ffffff;
+  --color-on-tertiary-container: #3b1f63;
+  --color-on-tertiary-fixed: #2e1065;
+  --color-on-tertiary-fixed-variant: #5b21b6;
+
+  --color-background: #e8eaf0;
+  --color-on-background: #2e3040;
+  --color-surface: #e8eaf0;
+  --color-on-surface: #2e3040;
+  --color-on-surface-variant: #585a68;
+  --color-surface-variant: #dcdee4;
+  --color-surface-dim: #d4d6dc;
+  --color-surface-bright: #edeef4;
+  --color-surface-container-lowest: #f0f2f8;
+  --color-surface-container-low: #e5e7ed;
+  --color-surface-container: #e2e4ea;
+  --color-surface-container-high: #dcdee4;
+  --color-surface-container-highest: #d6d8de;
+  --color-surface-tint: #6366f1;
+  --color-inverse-surface: #2e3040;
+  --color-inverse-on-surface: #e8eaf0;
+
+  --color-outline: #8a8c9a;
+  --color-outline-variant: #d0d2dc;
+
+  --color-error: #dc2626;
+  --color-error-container: #fee2e2;
+  --color-on-error: #ffffff;
+  --color-on-error-container: #991b1b;
+
+  /* Fonts */
+  --font-headline: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-label: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+
+  /* Border radius */
+  --radius-DEFAULT: 0.5rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
+  --radius-full: 9999px;
+}
+
+/* ── Neumorphic utility classes ── */
+@utility neu-raised {
+  box-shadow: 6px 6px 12px rgba(0, 0, 0, 0.08),
+    -6px -6px 12px rgba(255, 255, 255, 0.6);
+}
+
+@utility neu-raised-fab {
+  box-shadow: 6px 6px 14px rgba(0, 0, 0, 0.1),
+    -6px -6px 14px rgba(255, 255, 255, 0.8);
+}
+
+@utility neu-inset {
+  box-shadow: inset 4px 4px 8px rgba(0, 0, 0, 0.06),
+    inset -4px -4px 8px rgba(255, 255, 255, 0.5);
+}
+
+/* ── Base styles ── */
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  overscroll-behavior: none;
+  background: var(--color-surface);
+  color: var(--color-on-surface);
+  font-family: var(--font-body);
+}
+
+main > :first-child {
+  margin-top: 0 !important;
+}
+
+main > :last-child {
+  margin-bottom: 0 !important;
+}
+
+/* Hide scrollbar but allow scrolling */
+::-webkit-scrollbar {
+  display: none;
+}
+
+* {
+  scrollbar-width: none;
+}
+
+/* Selection highlight */
+::selection {
+  background: var(--color-tertiary-fixed);
+  color: var(--color-on-tertiary-fixed);
+}
+
+/* Smooth scrolling */
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
+}
+
+/* Pressed state for FABs */
+.neu-raised-fab:active {
+  box-shadow: inset 4px 4px 8px rgba(0, 0, 0, 0.06),
+    inset -4px -4px 8px rgba(255, 255, 255, 0.5);
+}
+
+/* Keep Silk clay background consistent on browser autofill */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill {
+  -webkit-text-fill-color: var(--color-on-surface);
+  -webkit-box-shadow: inset 0 0 0 1000px var(--color-surface),
+    inset 0 2px 4px 0 rgba(0, 0, 0, 0.05);
+  transition: background-color 5000s ease-in-out 0s;
+}
+
+/* No-scrollbar utility for carousels */
+@utility no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Visible soft Silk scrollbar for long lists inside panels */
+@utility silk-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(124, 58, 237, 0.35) transparent;
+  &::-webkit-scrollbar {
+    display: block;
+    width: 6px;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+    border-radius: 9999px;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: rgba(124, 58, 237, 0.28);
+    border-radius: 9999px;
+  }
+  &::-webkit-scrollbar-thumb:hover {
+    background: rgba(124, 58, 237, 0.5);
+  }
+}
