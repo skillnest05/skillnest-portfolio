@@ -14,7 +14,9 @@ import {
 } from "@/lib/likes-types";
 
 const STORAGE_KEY = "skillnest_appreciation_v1";
-const SCROLL_TRIGGER_RATIO = 0.56;
+const PREFETCH_SCROLL_RATIO = 0.15;
+const REVEAL_SCROLL_RATIO = 0.35;
+const TAB_REARM_MS = 10_000;
 
 const CELEBRATION_SPARKLES = [
   { x: -34, y: -28, color: "#7c3aed", size: 6 },
@@ -42,71 +44,127 @@ export default function AppreciationToast() {
   const [selectedTag, setSelectedTag] = useState<ReactionTag | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [burstActive, setBurstActive] = useState(false);
+
   const pendingLikeRef = useRef<Promise<void> | null>(null);
   const mutationSeqRef = useRef(0);
+  const dismissedThisVisitRef = useRef(false);
+  const viewStateRef = useRef<ToastState>("hidden");
+  viewStateRef.current = viewState;
 
   useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(STORAGE_KEY);
-      if (saved === "liked") return;
-      // Clear any previous permanent "dismissed" flag so non-likers still see it on fresh visits
-      if (saved === "dismissed") {
-        window.localStorage.removeItem(STORAGE_KEY);
+    const isAlreadyLikedLocally = (): boolean => {
+      try {
+        const saved = window.localStorage.getItem(STORAGE_KEY);
+        if (saved === "liked") return true;
+        if (saved === "dismissed") {
+          window.localStorage.removeItem(STORAGE_KEY);
+        }
+      } catch {
+        // Ignore storage restrictions
       }
-    } catch {
-      // Ignore storage access restriction and fall back to server cookie state
-    }
+      return false;
+    };
 
-    let triggered = false;
+    if (isAlreadyLikedLocally()) return;
+
+    let cachedResponse: LikesApiResponse | null = null;
+    let inFlightFetch: Promise<LikesApiResponse | null> | null = null;
+    let revealTriggered = false;
     let settleTimer: number | null = null;
+    let hiddenSince: number | null = null;
     const controller = new AbortController();
 
-    const maybeRevealPrompt = () => {
-      if (triggered) return;
-      const doc = document.documentElement;
-      const totalHeight = Math.max(doc.scrollHeight, 1);
-      const progress = (window.scrollY + window.innerHeight) / totalHeight;
+    const fetchLikesOnce = (): Promise<LikesApiResponse | null> => {
+      if (cachedResponse) return Promise.resolve(cachedResponse);
+      if (inFlightFetch) return inFlightFetch;
 
-      if (progress < SCROLL_TRIGGER_RATIO) return;
-      triggered = true;
-      window.removeEventListener("scroll", maybeRevealPrompt);
-
-      settleTimer = window.setTimeout(async () => {
-        try {
-          const res = await fetch("/api/likes", {
-            signal: controller.signal,
-            cache: "no-store",
-          });
-          if (!res.ok) return;
+      inFlightFetch = fetch("/api/likes", {
+        signal: controller.signal,
+        cache: "no-store",
+      })
+        .then(async (res) => {
+          if (!res.ok) return null;
           const payload = (await res.json()) as LikesApiResponse;
+          cachedResponse = payload;
           if (payload.stats) setStats(payload.stats);
-
           if (payload.liked) {
             try {
               window.localStorage.setItem(STORAGE_KEY, "liked");
             } catch {}
-            return;
           }
+          return payload;
+        })
+        .catch(() => null);
 
-          setViewState("prompt");
-        } catch {
-          // Non-blocking prompt silently skips if network/abort fails
-        }
-      }, 500);
+      return inFlightFetch;
     };
 
-    window.addEventListener("scroll", maybeRevealPrompt, { passive: true });
-    maybeRevealPrompt();
+    const checkScrollProgress = () => {
+      if (dismissedThisVisitRef.current || isAlreadyLikedLocally()) return;
+      if (viewStateRef.current !== "hidden") return;
+
+      const doc = document.documentElement;
+      const totalHeight = Math.max(doc.scrollHeight, 1);
+      const progress = (window.scrollY + window.innerHeight) / totalHeight;
+
+      if (progress >= PREFETCH_SCROLL_RATIO && !cachedResponse && !inFlightFetch) {
+        void fetchLikesOnce();
+      }
+
+      if (revealTriggered || progress < REVEAL_SCROLL_RATIO) return;
+      revealTriggered = true;
+
+      settleTimer = window.setTimeout(async () => {
+        if (dismissedThisVisitRef.current || isAlreadyLikedLocally()) return;
+        const payload = await fetchLikesOnce();
+        if (!payload || payload.liked) return;
+        setViewState("prompt");
+      }, 250);
+    };
+
+    // Mobile browsers often keep tabs alive in memory/BFCache when reopened later
+    const rearmIfUnliked = () => {
+      if (isAlreadyLikedLocally() || cachedResponse?.liked) return;
+      if (viewStateRef.current === "hidden" && dismissedThisVisitRef.current) {
+        dismissedThisVisitRef.current = false;
+        revealTriggered = false;
+        cachedResponse = null;
+        inFlightFetch = null;
+        checkScrollProgress();
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        hiddenSince = Date.now();
+      } else if (hiddenSince && Date.now() - hiddenSince >= TAB_REARM_MS) {
+        hiddenSince = null;
+        rearmIfUnliked();
+      }
+    };
+
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        rearmIfUnliked();
+      }
+    };
+
+    window.addEventListener("scroll", checkScrollProgress, { passive: true });
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("pageshow", handlePageShow);
+    checkScrollProgress();
 
     return () => {
-      window.removeEventListener("scroll", maybeRevealPrompt);
+      window.removeEventListener("scroll", checkScrollProgress);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("pageshow", handlePageShow);
       if (settleTimer !== null) window.clearTimeout(settleTimer);
       controller.abort();
     };
   }, []);
 
   const handleDismiss = () => {
-    // Only persist permanently once liked; closing with X hides for this visit only
+    dismissedThisVisitRef.current = true;
     if (viewState === "liked") {
       try {
         window.localStorage.setItem(STORAGE_KEY, "liked");
