@@ -11,6 +11,7 @@ const contentSecurityPolicy = [
   "img-src 'self' data: blob: https://*.public.blob.vercel-storage.com",
   "media-src 'self' blob: https://*.public.blob.vercel-storage.com",
   "connect-src 'self' https://*.public.blob.vercel-storage.com https://*.blob.vercel-storage.com https://blob.vercel-storage.com",
+  "frame-src 'self' https://*.public.blob.vercel-storage.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -67,7 +68,7 @@ const nextConfig: NextConfig = {
         headers: securityHeaders,
       },
       {
-        source: "/api/(contact|likes|media|media/client-upload|media/item)",
+        source: "/api/(contact|likes|certificates|media|media/client-upload|media/item)",
         headers: [{ key: "Cache-Control", value: "no-store, max-age=0" }],
       },
     ];

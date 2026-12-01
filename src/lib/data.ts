@@ -246,80 +246,89 @@ export interface Certificate {
   verifyUrl?: string;
   skills: string[];
   summary: string;
+  pathname?: string;
+  fileUrl?: string;
+  downloadUrl?: string;
+  contentType?: string;
+  fileType?: "image" | "pdf";
+  size?: number;
 }
 
 export const certificates: Certificate[] = [
   {
-    id: "mern-fullstack",
-    title: "Comprehensive MERN Stack Specialization",
-    issuer: "WsCube Tech",
-    date: "2024",
+    id: "wscube-mern-fullstack",
+    title: "7 Months MERN Stack Web Development (Grade A+)",
+    issuer: "WsCube Tech, Jaipur",
+    date: "Feb 2025",
     category: "Full-Stack",
     icon: "developer_mode",
     accentColor: "text-tertiary",
+    credentialId: "WS/2025/WSJP/29490",
+    verifyUrl: "https://www.wscubetech.com/verify-certificate",
     skills: ["MongoDB", "Express.js", "React", "Node.js"],
     summary:
-      "End-to-end full-stack engineering covering REST APIs, JWT authentication, aggregation pipelines, and state management.",
+      "Completed 7 months of intensive MERN Stack Web Development (Jun 2024 – Jan 2025) with Grade A+ at WsCube Tech, Jaipur.",
   },
   {
-    id: "nextjs-typescript",
-    title: "Next.js App Router & TypeScript Systems",
-    issuer: "Modern Web Architecture",
-    date: "2025",
-    category: "Frontend",
-    icon: "devices",
-    accentColor: "text-primary",
-    skills: ["Next.js", "TypeScript", "Tailwind CSS"],
-    summary:
-      "Server Components, strict type validation, accessible UI architecture, and Core Web Vitals optimization.",
-  },
-  {
-    id: "genai-workflows",
-    title: "Generative AI & LLM Integration",
-    issuer: "Applied AI Systems",
-    date: "2025",
+    id: "nxtwave-openai-genai",
+    title: "Generative AI Mastery Workshop",
+    issuer: "OpenAI Academy × NxtWave",
+    date: "Sep 2025",
     category: "AI & ML",
     icon: "smart_toy",
     accentColor: "text-tertiary",
-    skills: ["Gemini AI", "OpenAI APIs", "Semantic NLP"],
+    skills: ["Generative AI", "LLMs", "Prompt Workflows"],
     summary:
-      "Designing conversational AI assistants, prompt pipelines, streaming tool calls, and semantic evaluation engines.",
+      "Completed the Generative AI Mastery Workshop under India's Biggest GenAI Buildathon with the OpenAI Academy learning community.",
   },
   {
-    id: "python-ml-foundations",
-    title: "Python & Applied Machine Learning",
-    issuer: "B.Tech CSE (AI) Track",
-    date: "2025",
-    category: "AI & ML",
-    icon: "psychology",
-    accentColor: "text-emerald-600",
-    skills: ["Python", "XGBoost", "Scikit-Learn"],
-    summary:
-      "Supervised and unsupervised ML modeling, SHAP explainable AI, econometric pipelines, and low-latency inference services.",
-  },
-  {
-    id: "cloud-docker-devops",
-    title: "Docker Containers & Cloud Deployments",
-    issuer: "Cloud Infrastructure Track",
-    date: "2025",
-    category: "Cloud & Ops",
+    id: "hackingly-house-of-hack",
+    title: "House of Hack (Edition-II) — 24h Cloud Hackathon",
+    issuer: "Hackingly • J Startup House, Jaipur",
+    date: "Sep 2025",
+    category: "Hackathons",
     icon: "cloud_done",
     accentColor: "text-primary",
-    skills: ["Docker", "Vercel Blob", "Railway"],
+    credentialId: "HEEPT25-0000572",
+    skills: ["Cloud Theme", "24h Hackathon", "Team Code Hustlers"],
     summary:
-      "Containerized microservice workflows, environment security, cloud object storage, and multi-platform deployments.",
+      "Competed with team Code Hustlers in the 24-hour Cloud-themed House of Hack Edition-II hackathon at J Startup House, Jaipur.",
   },
   {
-    id: "uiux-figma-systems",
-    title: "UI/UX Design Systems & Prototyping",
-    issuer: "Product Design Practice",
-    date: "2024",
-    category: "UI / UX",
-    icon: "draw",
-    accentColor: "text-tertiary",
-    skills: ["Figma", "Design Tokens", "Framer Motion"],
+    id: "sih-2025-prelims",
+    title: "Smart India Hackathon 2025 — Appreciation",
+    issuer: "SKIT Jaipur • MoE Innovation Cell & AICTE",
+    date: "Sep 2025",
+    category: "Hackathons",
+    icon: "psychology",
+    accentColor: "text-emerald-600",
+    skills: ["SIH 2025", "Civic Tech", "Innovation"],
     summary:
-      "Translating component libraries, responsive grids, and micro-interaction specs directly into production UI.",
+      "Certificate of Appreciation for participating in the Smart India Hackathon 2025 Preliminary Round hosted at SKIT Jaipur.",
+  },
+  {
+    id: "iitj-quantopia",
+    title: "Quantopia Competition — IIT Jodhpur",
+    issuer: "IIT Jodhpur • Unstop",
+    date: "Jan 2026",
+    category: "Competitions",
+    icon: "dataset",
+    accentColor: "text-primary",
+    skills: ["Quantitative Analysis", "Problem Solving", "IIT Jodhpur"],
+    summary:
+      "Represented SKIT Jaipur in Quantopia, organized by the Indian Institute of Technology (IIT) Jodhpur via Unstop.",
+  },
+  {
+    id: "unstop-nation-building-2026",
+    title: "NationBuilding Case Study Competition 2026",
+    issuer: "Unstop • Nation With NaMo",
+    date: "Jan 2026",
+    category: "Competitions",
+    icon: "devices",
+    accentColor: "text-tertiary",
+    skills: ["Case Study", "Strategy", "Analytical Thinking"],
+    summary:
+      "Participated in the Online Quiz Round of the NationBuilding Case Study Competition 2026 on Unstop.",
   },
 ];
 

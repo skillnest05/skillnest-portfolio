@@ -1,9 +1,15 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Image from "next/image";
 import { AnimatePresence, m, useInView } from "framer-motion";
-import { certificates, CV_URL, milestones } from "@/lib/data";
+import {
+  certificates as fallbackCertificates,
+  CV_URL,
+  milestones,
+  type Certificate,
+} from "@/lib/data";
 import MaterialIcon from "@/components/ui/MaterialIcon";
 
 type RightPanelView = "milestones" | "certificates";
@@ -20,22 +26,109 @@ export default function About() {
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [cvNotice, setCvNotice] = useState(false);
   const [showBackToTop, setShowBackToTop] = useState(false);
+  const [certificateItems, setCertificateItems] = useState<Certificate[]>(
+    fallbackCertificates
+  );
+  const [certsLoadedFromBlob, setCertsLoadedFromBlob] = useState(false);
+  const [isLoadingCerts, setIsLoadingCerts] = useState(false);
+  const [activeCertificate, setActiveCertificate] =
+    useState<Certificate | null>(null);
 
   const rightPanelRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const certsFetchPromiseRef = useRef<Promise<Certificate[] | null> | null>(
+    null
+  );
   const isRightPanelInView = useInView(rightPanelRef, {
     once: true,
     margin: "-40px",
   });
+  const shouldPrefetchCerts = useInView(rightPanelRef, {
+    once: true,
+    margin: "240px 0px",
+  });
+
+  const loadCertificatesFromBlob = useCallback(async (): Promise<
+    Certificate[] | null
+  > => {
+    if (certsLoadedFromBlob) return null;
+    if (certsFetchPromiseRef.current) return certsFetchPromiseRef.current;
+
+    const promise = (async () => {
+      setIsLoadingCerts(true);
+      try {
+        const res = await fetch("/api/certificates", { cache: "no-store" });
+        if (!res.ok) return null;
+        const data = (await res.json().catch(() => null)) as {
+          ok?: boolean;
+          items?: Certificate[];
+        } | null;
+
+        if (data?.ok && Array.isArray(data.items) && data.items.length > 0) {
+          setCertificateItems(data.items);
+          setCertsLoadedFromBlob(true);
+          return data.items;
+        }
+        return null;
+      } catch {
+        return null;
+      } finally {
+        setIsLoadingCerts(false);
+        certsFetchPromiseRef.current = null;
+      }
+    })();
+
+    certsFetchPromiseRef.current = promise;
+    return promise;
+  }, [certsLoadedFromBlob]);
+
+  useEffect(() => {
+    if (shouldPrefetchCerts || activeView === "certificates") {
+      void loadCertificatesFromBlob();
+    }
+  }, [shouldPrefetchCerts, activeView, loadCertificatesFromBlob]);
+
+  useEffect(() => {
+    if (!activeCertificate) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setActiveCertificate(null);
+      }
+    };
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [activeCertificate]);
+
+  const handleOpenCertificate = useCallback(
+    async (cert: Certificate) => {
+      setActiveCertificate(cert);
+      if (!cert.fileUrl) {
+        const freshItems = await loadCertificatesFromBlob();
+        const updated = freshItems?.find((item) => item.id === cert.id);
+        if (updated) {
+          setActiveCertificate(updated);
+        }
+      }
+    },
+    [loadCertificatesFromBlob]
+  );
 
   const categories = useMemo(
-    () => ["All", ...Array.from(new Set(certificates.map((c) => c.category)))],
-    []
+    () => [
+      "All",
+      ...Array.from(new Set(certificateItems.map((c) => c.category))),
+    ],
+    [certificateItems]
   );
 
   const filteredCertificates = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return certificates.filter((cert) => {
+    return certificateItems.filter((cert) => {
       const matchesCategory =
         selectedCategory === "All" || cert.category === selectedCategory;
       const matchesQuery =
@@ -48,7 +141,7 @@ export default function About() {
         cert.skills.some((s) => s.toLowerCase().includes(q));
       return matchesCategory && matchesQuery;
     });
-  }, [searchQuery, selectedCategory]);
+  }, [certificateItems, searchQuery, selectedCategory]);
 
   const switchRightPanel = (
     nextView: RightPanelView,
@@ -192,7 +285,7 @@ export default function About() {
                 />
                 <span>Certificates</span>
                 <span className="min-w-[1.5rem] h-6 px-2 rounded-full bg-surface text-[11px] font-mono font-bold text-tertiary inline-flex items-center justify-center shadow-[3px_3px_6px_rgba(46,48,64,0.16),-2px_-2px_5px_rgba(255,255,255,0.92)]">
-                  {certificates.length}
+                  {certificateItems.length}
                 </span>
               </button>
             </div>
@@ -243,7 +336,7 @@ export default function About() {
                   </h3>
                   <p className="text-[11px] font-label text-on-surface-variant">
                     {isCertificatesActive
-                      ? `Showing ${filteredCertificates.length} of ${certificates.length} certificates`
+                      ? `Showing ${filteredCertificates.length} of ${certificateItems.length} certificates`
                       : `${milestones.length} milestones`}
                   </p>
                 </div>
@@ -440,29 +533,43 @@ export default function About() {
                                 ))}
                               </div>
 
-                              <div className="flex items-center justify-between pt-2 border-t border-outline-variant/40 text-[11px]">
+                              <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-outline-variant/40 text-[11px]">
                                 {cert.credentialId ? (
-                                  <span className="font-mono text-outline truncate max-w-[130px]">
+                                  <span
+                                    title={`Credential ID: ${cert.credentialId}`}
+                                    className="font-mono text-outline truncate max-w-[135px]"
+                                  >
                                     ID: {cert.credentialId}
                                   </span>
                                 ) : (
                                   <span className="inline-flex items-center gap-1 text-emerald-600 font-medium">
                                     <MaterialIcon name="verified" className="text-xs" />
-                                    Completed
+                                    Verified
                                   </span>
                                 )}
 
-                                {cert.verifyUrl && (
-                                  <a
-                                    href={cert.verifyUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="inline-flex items-center gap-1 font-semibold text-tertiary hover:underline"
+                                <div className="flex items-center gap-2 ml-auto shrink-0">
+                                  {cert.verifyUrl && (
+                                    <a
+                                      href={cert.verifyUrl}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="inline-flex items-center gap-1 font-semibold text-on-surface-variant hover:text-tertiary hover:underline"
+                                    >
+                                      <span>Verify</span>
+                                      <MaterialIcon name="open_in_new" className="text-xs" />
+                                    </a>
+                                  )}
+                                  <button
+                                    type="button"
+                                    suppressHydrationWarning
+                                    onClick={() => void handleOpenCertificate(cert)}
+                                    className="neu-raised px-2.5 py-1 rounded-lg bg-surface text-tertiary hover:bg-tertiary hover:text-on-tertiary font-semibold inline-flex items-center gap-1 transition-all cursor-pointer shrink-0"
                                   >
-                                    <span>Verify</span>
-                                    <MaterialIcon name="open_in_new" className="text-xs" />
-                                  </a>
-                                )}
+                                    <MaterialIcon name="visibility" className="text-xs" />
+                                    <span>View Certificate</span>
+                                  </button>
+                                </div>
                               </div>
                             </div>
                           </m.article>
@@ -504,6 +611,195 @@ export default function About() {
           </div>
         </m.div>
       </div>
+
+      {typeof document !== "undefined" &&
+        createPortal(
+          <AnimatePresence>
+            {activeCertificate && (
+              <m.div
+                key="certificate-viewer-backdrop"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.2 }}
+                onClick={() => setActiveCertificate(null)}
+                className="fixed inset-0 z-[100] bg-on-surface/50 backdrop-blur-md flex items-center justify-center p-3 sm:p-6"
+              >
+                <m.div
+                  key={activeCertificate.id}
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="certificate-viewer-title"
+                  initial={{ opacity: 0, scale: 0.96, y: 12 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.96, y: 12 }}
+                  transition={{ duration: 0.22, ease: "easeOut" }}
+                  onClick={(e) => e.stopPropagation()}
+                  className="w-full max-w-4xl max-h-[92vh] neu-raised rounded-3xl bg-surface flex flex-col overflow-hidden"
+                >
+                  {/* Modal Header */}
+                  <div className="px-4 sm:px-6 py-4 border-b border-outline-variant/40 flex items-start justify-between gap-3 shrink-0">
+                    <div className="flex items-start gap-3 min-w-0">
+                      <div
+                        className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                          CERT_ICON_BG[activeCertificate.accentColor] ??
+                          "bg-surface-container"
+                        } ${activeCertificate.accentColor}`}
+                      >
+                        <MaterialIcon
+                          name={activeCertificate.icon}
+                          className="text-xl"
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <h3
+                          id="certificate-viewer-title"
+                          className="text-sm sm:text-base font-headline font-bold text-on-surface leading-snug break-words"
+                        >
+                          {activeCertificate.title}
+                        </h3>
+                        <p className="text-xs text-on-surface-variant mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                          <span className="font-medium text-tertiary">
+                            {activeCertificate.issuer}
+                          </span>
+                          {activeCertificate.date && (
+                            <>
+                              <span aria-hidden="true">•</span>
+                              <span>{activeCertificate.date}</span>
+                            </>
+                          )}
+                          {activeCertificate.fileType && (
+                            <>
+                              <span aria-hidden="true">•</span>
+                              <span className="uppercase font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant">
+                                {activeCertificate.fileType}
+                              </span>
+                            </>
+                          )}
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      suppressHydrationWarning
+                      aria-label="Close certificate viewer"
+                      onClick={() => setActiveCertificate(null)}
+                      className="w-9 h-9 rounded-full neu-raised bg-surface text-on-surface-variant hover:text-tertiary hover:scale-105 active:scale-95 transition-all flex items-center justify-center cursor-pointer shrink-0"
+                    >
+                      <MaterialIcon name="close" className="text-lg" />
+                    </button>
+                  </div>
+
+                  {/* Modal Body: Image or PDF Preview */}
+                  <div className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5 bg-surface-container/60">
+                    {!activeCertificate.fileUrl ? (
+                      <div className="neu-inset rounded-2xl bg-surface p-8 text-center flex flex-col items-center justify-center gap-3 min-h-[260px]">
+                        <MaterialIcon
+                          name={isLoadingCerts ? "sync" : "workspace_premium"}
+                          className={`text-3xl text-tertiary ${
+                            isLoadingCerts ? "animate-spin" : ""
+                          }`}
+                        />
+                        <p className="text-sm font-medium text-on-surface-variant">
+                          {isLoadingCerts
+                            ? "Fetching certificate from Vercel Blob..."
+                            : "Certificate preview is currently unavailable."}
+                        </p>
+                      </div>
+                    ) : activeCertificate.fileType === "pdf" ? (
+                      <div className="space-y-3">
+                        <div className="neu-inset rounded-2xl overflow-hidden bg-white">
+                          <iframe
+                            title={`${activeCertificate.title} certificate preview`}
+                            src={`${activeCertificate.fileUrl}#view=FitH`}
+                            className="w-full h-[54vh] sm:h-[62vh] border-0 bg-white block"
+                          />
+                        </div>
+                        <p className="text-[11px] text-center text-on-surface-variant sm:hidden">
+                          If your mobile browser does not display embedded PDFs
+                          inline, use{" "}
+                          <span className="font-semibold text-tertiary">
+                            Open Full View
+                          </span>{" "}
+                          or{" "}
+                          <span className="font-semibold text-tertiary">
+                            Download
+                          </span>{" "}
+                          below.
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="neu-inset rounded-2xl bg-surface p-2 sm:p-3 flex items-center justify-center">
+                        {/* Dynamic Blob URL with varying natural aspect ratios */}
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={activeCertificate.fileUrl}
+                          alt={`${activeCertificate.title} certificate from ${activeCertificate.issuer}`}
+                          className="w-full max-h-[64vh] object-contain rounded-xl bg-white"
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Modal Footer */}
+                  <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-t border-outline-variant/40 bg-surface flex flex-wrap items-center justify-between gap-3 shrink-0">
+                    <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                      {activeCertificate.credentialId && (
+                        <span className="px-2.5 py-1 rounded-lg bg-surface-container font-mono text-on-surface font-medium">
+                          ID: {activeCertificate.credentialId}
+                        </span>
+                      )}
+                      <span className="text-on-surface-variant hidden sm:inline">
+                        Hosted via Vercel Blob
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 ml-auto">
+                      {activeCertificate.verifyUrl && (
+                        <a
+                          href={activeCertificate.verifyUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="neu-raised px-3 py-2 rounded-xl bg-surface text-xs font-semibold text-on-surface hover:text-tertiary inline-flex items-center gap-1.5 transition-colors"
+                        >
+                          <MaterialIcon
+                            name="verified"
+                            className="text-sm text-emerald-600"
+                          />
+                          <span>Verify</span>
+                        </a>
+                      )}
+                      {activeCertificate.fileUrl && (
+                        <a
+                          href={activeCertificate.fileUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="neu-raised px-3 py-2 rounded-xl bg-surface text-xs font-semibold text-tertiary hover:scale-[1.02] inline-flex items-center gap-1.5 transition-transform"
+                        >
+                          <MaterialIcon name="open_in_new" className="text-sm" />
+                          <span>Open Full View</span>
+                        </a>
+                      )}
+                      {activeCertificate.downloadUrl && (
+                        <a
+                          href={activeCertificate.downloadUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="neu-raised-fab px-3.5 py-2 rounded-xl bg-tertiary text-on-tertiary text-xs font-semibold hover:bg-tertiary-container hover:text-on-tertiary-container inline-flex items-center gap-1.5 transition-colors"
+                        >
+                          <MaterialIcon name="download" className="text-sm" />
+                          <span>Download</span>
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                </m.div>
+              </m.div>
+            )}
+          </AnimatePresence>,
+          document.body
+        )}
     </section>
   );
 }
