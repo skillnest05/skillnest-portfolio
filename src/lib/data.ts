@@ -462,13 +462,13 @@ export const socialLinks = [
   },
   {
     label: "LinkedIn",
-    href: "https://linkedin.com",
+    href: "https://www.linkedin.com/in/dheeraj-tolani-643a00322/",
     icon: "linkedin" as const,
   },
   {
-    label: "Twitter X",
-    href: "https://twitter.com",
-    icon: "twitter" as const,
+    label: "Instagram",
+    href: "https://www.instagram.com/_.aevryn.x_/",
+    icon: "instagram" as const,
   },
   {
     label: "Email",
