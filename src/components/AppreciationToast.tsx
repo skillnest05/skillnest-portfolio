@@ -48,7 +48,11 @@ export default function AppreciationToast() {
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem(STORAGE_KEY);
-      if (saved === "liked" || saved === "dismissed") return;
+      if (saved === "liked") return;
+      // Clear any previous permanent "dismissed" flag so non-likers still see it on fresh visits
+      if (saved === "dismissed") {
+        window.localStorage.removeItem(STORAGE_KEY);
+      }
     } catch {
       // Ignore storage access restriction and fall back to server cookie state
     }
@@ -102,12 +106,12 @@ export default function AppreciationToast() {
   }, []);
 
   const handleDismiss = () => {
-    try {
-      window.localStorage.setItem(
-        STORAGE_KEY,
-        viewState === "liked" ? "liked" : "dismissed"
-      );
-    } catch {}
+    // Only persist permanently once liked; closing with X hides for this visit only
+    if (viewState === "liked") {
+      try {
+        window.localStorage.setItem(STORAGE_KEY, "liked");
+      } catch {}
+    }
     setViewState("hidden");
   };
 
