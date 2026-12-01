@@ -10,6 +10,9 @@ const Skills = dynamic(() => import("@/components/sections/Skills"));
 const Projects = dynamic(() => import("@/components/sections/Projects"));
 const Services = dynamic(() => import("@/components/sections/Services"));
 const Contact = dynamic(() => import("@/components/sections/Contact"));
+const AppreciationToast = dynamic(
+  () => import("@/components/AppreciationToast")
+);
 
 export default function Home() {
   return (
@@ -79,6 +82,7 @@ export default function Home() {
         </div>
       </main>
 
+      <AppreciationToast />
       <ResumeFAB />
       <Footer />
     </MotionProvider>

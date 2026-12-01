@@ -67,7 +67,7 @@ const nextConfig: NextConfig = {
         headers: securityHeaders,
       },
       {
-        source: "/api/(contact|media|media/client-upload|media/item)",
+        source: "/api/(contact|likes|media|media/client-upload|media/item)",
         headers: [{ key: "Cache-Control", value: "no-store, max-age=0" }],
       },
     ];

@@ -41,6 +41,8 @@ export function SocialIcon({
     case "twitter":
       return <TwitterIcon className={className ?? "w-4 h-4"} />;
     case "email":
-      return <MaterialIcon name="alternate_email" className="text-xl" />;
+      return (
+        <MaterialIcon name="alternate_email" className={className ?? "text-xl"} />
+      );
   }
 }
