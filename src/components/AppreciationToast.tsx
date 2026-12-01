@@ -7,15 +7,13 @@ import { SocialIcon } from "@/components/ui/SocialIcon";
 import MaterialIcon from "@/components/ui/MaterialIcon";
 import {
   createEmptyLikesStats,
-  formatRelativeLikeTime,
   REACTION_TAGS,
   type PortfolioLikesStats,
   type ReactionTag,
 } from "@/lib/likes-types";
 
 const STORAGE_KEY = "skillnest_appreciation_v1";
-const PREFETCH_SCROLL_RATIO = 0.15;
-const REVEAL_SCROLL_RATIO = 0.35;
+const PREFETCH_SCROLL_RATIO = 0.35;
 const TAB_REARM_MS = 10_000;
 
 const CELEBRATION_SPARKLES = [
@@ -107,11 +105,28 @@ export default function AppreciationToast() {
       const totalHeight = Math.max(doc.scrollHeight, 1);
       const progress = (window.scrollY + window.innerHeight) / totalHeight;
 
-      if (progress >= PREFETCH_SCROLL_RATIO && !cachedResponse && !inFlightFetch) {
+      const servicesEl = document.getElementById("services");
+      const servicesRect = servicesEl?.getBoundingClientRect();
+
+      // Prefetch silently as visitor nears Projects / Services so reveal is instant
+      if (
+        (progress >= PREFETCH_SCROLL_RATIO ||
+          (servicesRect && servicesRect.top <= window.innerHeight * 1.25)) &&
+        !cachedResponse &&
+        !inFlightFetch
+      ) {
         void fetchLikesOnce();
       }
 
-      if (revealTriggered || progress < REVEAL_SCROLL_RATIO) return;
+      // Reveal only after at least half of the #services section has passed in scrolling
+      const passedHalfServices = Boolean(
+        servicesRect &&
+          servicesRect.height > 100 &&
+          servicesRect.top + servicesRect.height * 0.5 <=
+            window.innerHeight * 0.6
+      );
+
+      if (revealTriggered || !passedHalfServices) return;
       revealTriggered = true;
 
       settleTimer = window.setTimeout(async () => {
@@ -249,8 +264,6 @@ export default function AppreciationToast() {
     }
   };
 
-  const relativeTime = formatRelativeLikeTime(stats.lastLikedAt);
-
   return (
     <AnimatePresence>
       {viewState !== "hidden" && (
@@ -329,16 +342,13 @@ export default function AppreciationToast() {
                 </h3>
                 <div className="flex flex-wrap items-center gap-1.5 mt-0.5 text-[11px] font-mono text-on-surface-variant">
                   {stats.totalLikes > 0 ? (
-                    <>
-                      <span className="inline-flex items-center gap-1 text-tertiary font-semibold">
-                        <MaterialIcon name="verified" className="text-xs" />
-                        <span>
-                          {stats.totalLikes}{" "}
-                          {stats.totalLikes === 1 ? "like" : "likes"}
-                        </span>
+                    <span className="inline-flex items-center gap-1 text-tertiary font-semibold">
+                      <MaterialIcon name="verified" className="text-xs" />
+                      <span>
+                        {stats.totalLikes}{" "}
+                        {stats.totalLikes === 1 ? "like" : "likes"}
                       </span>
-                      {relativeTime && <span>• {relativeTime}</span>}
-                    </>
+                    </span>
                   ) : (
                     <span>Be the first to leave a like</span>
                   )}
