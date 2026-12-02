@@ -256,6 +256,20 @@ export interface Certificate {
 
 export const certificates: Certificate[] = [
   {
+    id: "scrum-digital-php-internship",
+    title: "Web Application Development with PHP (AI-Integrated)",
+    issuer: "Scrum Digital Pvt. Ltd., Jaipur",
+    date: "Jul 2026",
+    category: "Internship",
+    icon: "code_blocks",
+    accentColor: "text-primary",
+    credentialId: "SDPL/SKIT/FSD/2026/0113",
+    verifyUrl: "https://scrumdigital.com/c/v/F5ADE32DA740",
+    skills: ["PHP", "MySQL", "AI-Assisted Web", "NexusDesk"],
+    summary:
+      "Completed professional internship & training (26 Jun – 11 Jul 2026) at Scrum Digital Pvt. Ltd. covering PHP full-stack web development and built NexusDesk.",
+  },
+  {
     id: "wscube-mern-fullstack",
     title: "7 Months MERN Stack Web Development (Grade A+)",
     issuer: "WsCube Tech, Jaipur",
@@ -282,6 +296,18 @@ export const certificates: Certificate[] = [
       "Completed the Generative AI Mastery Workshop under India's Biggest GenAI Buildathon with the OpenAI Academy learning community.",
   },
   {
+    id: "upes-isro-space-olympiad-2026",
+    title: "International Astronomy & Space Olympiad (Rank 62)",
+    issuer: "UPES Infinity Space Club • ISRO Tutor & AIAA",
+    date: "Jan 2026",
+    category: "Competitions",
+    icon: "rocket_launch",
+    accentColor: "text-primary",
+    skills: ["Rank 62", "Space Olympiad", "Analytical Thinking"],
+    summary:
+      "Awarded Certificate of Merit for achieving Rank 62 in the International Astronomy & Space Olympiad 2026 (24–26 Jan 2026) affiliated with AIAA & ISRO Space Tutor.",
+  },
+  {
     id: "hackingly-house-of-hack",
     title: "House of Hack (Edition-II) — 24h Cloud Hackathon",
     issuer: "Hackingly • J Startup House, Jaipur",
@@ -305,6 +331,18 @@ export const certificates: Certificate[] = [
     skills: ["SIH 2025", "Civic Tech", "Innovation"],
     summary:
       "Certificate of Appreciation for participating in the Smart India Hackathon 2025 Preliminary Round hosted at SKIT Jaipur.",
+  },
+  {
+    id: "skit-eca-president-2026",
+    title: "ECA Cell Coordinating Appreciation (President – AI Branch)",
+    issuer: "SKIT Jaipur • Extra Curricular Activities Cell",
+    date: "2026",
+    category: "Leadership",
+    icon: "workspace_premium",
+    accentColor: "text-emerald-600",
+    skills: ["President (AI)", "Event Coordination", "Leadership"],
+    summary:
+      "Certificate of Appreciation from SKIT Jaipur ECA Cell recognizing coordination & leadership as AI Branch President during the 2026–27 odd semester.",
   },
   {
     id: "iitj-quantopia",
