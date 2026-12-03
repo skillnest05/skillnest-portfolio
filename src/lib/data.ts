@@ -344,6 +344,18 @@ export const certificates: Certificate[] = [
       "Certificate of Appreciation from SKIT Jaipur ECA Cell recognizing coordination & leadership as AI Branch President during the 2026–27 odd semester.",
   },
   {
+    id: "skit-ideation-workshop-2026",
+    title: "5-Day Workshop Coordinator — Ideation & Presentation",
+    issuer: "SKIT Jaipur • Department of English",
+    date: "Oct 2026",
+    category: "Leadership",
+    icon: "forum",
+    accentColor: "text-tertiary",
+    skills: ["Workshop Coordination", "Communication", "Presentation"],
+    summary:
+      "Certificate of Recognition for coordinating the 5-day workshop on Ideation & Presentation: Enhancing Communication Skills (26–30 Oct 2026) at SKIT Jaipur.",
+  },
+  {
     id: "iitj-quantopia",
     title: "Quantopia Competition — IIT Jodhpur",
     issuer: "IIT Jodhpur • Unstop",
