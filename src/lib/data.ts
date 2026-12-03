@@ -181,8 +181,7 @@ export const services: {
 ];
 
 // ── CV / Resume Link ──
-// Drop your PDF file at `public/cv.pdf` and change this to "/cv.pdf"
-export const CV_URL = "#";
+export const CV_URL: string = "/cv.pdf";
 
 // ── Milestones for the About timeline ──
 export interface Milestone {

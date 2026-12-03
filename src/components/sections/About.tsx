@@ -251,7 +251,7 @@ export default function About() {
               {/* Button 1: Download CV */}
               <a
                 href={CV_URL}
-                download={CV_URL !== "#" ? "Dheeraj-Tolani-CV.pdf" : undefined}
+                download={CV_URL !== "#" ? "Dheeraj-Tolani-Resume.pdf" : undefined}
                 onClick={handleCvClick}
                 className="neu-raised-fab px-4 py-3.5 rounded-2xl bg-tertiary text-on-tertiary font-semibold text-sm hover:bg-tertiary-container hover:text-on-tertiary-container transition-all flex items-center justify-center gap-2 group cursor-pointer whitespace-nowrap"
               >

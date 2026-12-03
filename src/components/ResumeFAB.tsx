@@ -15,7 +15,7 @@ export default function ResumeFAB() {
       <a
         aria-label={hasCv ? "Download CV" : "Go to About section for CV"}
         className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-surface text-tertiary flex items-center justify-center neu-raised-fab hover:text-primary transition-all"
-        download={hasCv ? "Dheeraj-Tolani-CV.pdf" : undefined}
+        download={hasCv ? "Dheeraj-Tolani-Resume.pdf" : undefined}
         href={hasCv ? CV_URL : "#about"}
       >
         <MaterialIcon name="download" className="text-2xl" />
