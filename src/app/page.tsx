@@ -38,7 +38,7 @@ export default function Home() {
       <Header />
 
       <main className="w-full pt-20 bg-surface relative z-10">
-        <div className="flex flex-col w-full text-on-surface select-none relative overflow-x-hidden">
+        <div className="flex flex-col w-full text-on-surface select-none relative overflow-x-clip">
           {/* Decorative ambient gradients */}
           <div
             aria-hidden="true"

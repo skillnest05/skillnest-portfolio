@@ -264,6 +264,10 @@ textarea:-webkit-autofill {
   contain-intrinsic-size: auto 780px;
 }
 
+html.sections-measured .below-fold-section {
+  content-visibility: visible;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hero-enter-left,
   .hero-enter-right,
