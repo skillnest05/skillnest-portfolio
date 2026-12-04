@@ -58,6 +58,17 @@ function ProjectBanner({
           loading="lazy"
           src={posterAsset.url}
         />
+      ) : videoAsset ? (
+        <video
+          aria-label={`${project.title} demo video`}
+          autoPlay
+          loop
+          muted
+          playsInline
+          preload="metadata"
+          src={videoAsset.url}
+          className="w-full h-full object-cover object-top"
+        />
       ) : (
         <>
           <div className="flex items-center justify-between gap-2 pb-2 relative z-10">
