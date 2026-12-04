@@ -114,6 +114,20 @@ export const projects: Project[] = [
     previewCodeLabel: "Gemini Flash API",
     previewMetric: "Tone + Auth",
   },
+  {
+    slug: "skillnest-arcade",
+    title: "Commit Runner",
+    subtitle: "HTML5 Canvas Game",
+    badge: "ARCADE",
+    description:
+      "60fps HTML5 Canvas endless runner with Web Audio SFX, HMAC-SHA256 anti-cheat scoring, and live GitHub profile README leaderboard sync.",
+    tags: ["Next.js", "Canvas API", "TypeScript", "HMAC Auth"],
+    liveUrl: "https://skillnest-arcade.vercel.app",
+    sourceUrl: "https://github.com/skillnest05/skillnest-arcade",
+    previewTheme: "emerald",
+    previewCodeLabel: "60fps Canvas + Web Audio",
+    previewMetric: "HMAC Verified",
+  },
 ];
 
 // ── Service data ──
