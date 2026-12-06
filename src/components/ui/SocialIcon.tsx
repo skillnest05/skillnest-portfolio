@@ -1,7 +1,5 @@
 "use client";
 
-import MaterialIcon from "@/components/ui/MaterialIcon";
-
 export function GitHubIcon({ className }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="currentColor">
@@ -26,11 +24,27 @@ export function InstagramIcon({ className }: { className?: string }) {
   );
 }
 
+export function YouTubeIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="currentColor">
+      <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
+    </svg>
+  );
+}
+
+export function ThreadsIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="currentColor">
+      <path d="M12.186 24h-.007c-3.581-.024-6.334-1.205-8.184-3.509C2.35 18.44 1.5 15.586 1.472 12.01v-.017c.03-3.579.879-6.43 2.525-8.482C5.845 1.205 8.6.024 12.18 0h.014c2.746.02 5.043.725 6.826 2.098 1.677 1.29 2.858 3.13 3.509 5.467l-2.04.569c-1.104-3.96-3.898-5.984-8.304-6.015-2.91.022-5.11.936-6.54 2.717C4.307 6.504 3.616 8.914 3.589 12c.027 3.086.718 5.496 2.057 7.164 1.43 1.783 3.631 2.698 6.54 2.717 2.623-.02 4.358-.631 5.8-2.045 1.647-1.613 1.618-3.593 1.09-4.798-.31-.71-.873-1.3-1.634-1.75-.192 1.352-.622 2.446-1.284 3.272-.886 1.102-2.14 1.704-3.73 1.79-1.202.065-2.361-.218-3.259-.801-1.063-.689-1.685-1.74-1.752-2.964-.065-1.19.408-2.285 1.33-3.082.88-.76 2.119-1.207 3.583-1.291a13.853 13.853 0 0 1 3.02.142c-.126-.742-.375-1.332-.75-1.757-.513-.586-1.308-.883-2.359-.89h-.029c-.844 0-1.992.232-2.721 1.32l-1.757-1.182c.98-1.454 2.513-2.259 4.448-2.259h.04c3.13.02 4.989 1.981 5.199 5.367.116.054.231.11.344.17 1.31.694 2.275 1.691 2.79 2.882.757 1.755.792 4.651-1.483 6.879-1.859 1.821-4.104 2.626-7.283 2.65zm.19-8.898c-.198 0-.396.006-.592.018-1.561.09-2.559.882-2.495 1.958.037.65.536 1.431 2.094 1.347 1.391-.075 2.435-.662 2.939-2.097.105-.3.178-.634.221-1.003a11.316 11.316 0 0 0-2.167-.223z" />
+    </svg>
+  );
+}
+
 export function SocialIcon({
   type,
   className,
 }: {
-  type: "github" | "linkedin" | "instagram" | "email";
+  type: "github" | "linkedin" | "instagram" | "youtube" | "threads";
   className?: string;
 }) {
   switch (type) {
@@ -40,9 +54,9 @@ export function SocialIcon({
       return <LinkedInIcon className={className ?? "w-5 h-5"} />;
     case "instagram":
       return <InstagramIcon className={className ?? "w-5 h-5"} />;
-    case "email":
-      return (
-        <MaterialIcon name="alternate_email" className={className ?? "text-xl"} />
-      );
+    case "youtube":
+      return <YouTubeIcon className={className ?? "w-5 h-5"} />;
+    case "threads":
+      return <ThreadsIcon className={className ?? "w-5 h-5"} />;
   }
 }

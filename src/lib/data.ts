@@ -534,9 +534,14 @@ export const socialLinks = [
     icon: "instagram" as const,
   },
   {
-    label: "Email",
-    href: "mailto:skillnest05@gmail.com",
-    icon: "email" as const,
+    label: "YouTube",
+    href: "https://www.youtube.com/channel/UCtETj97Hh7Vp1ZRb11MBg7w",
+    icon: "youtube" as const,
+  },
+  {
+    label: "Threads",
+    href: "https://www.threads.com/@_.skillnest._",
+    icon: "threads" as const,
   },
 ];
 

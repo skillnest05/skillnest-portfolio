@@ -451,7 +451,7 @@ export default function AppreciationToast() {
                         href={link.href}
                         aria-label={`Follow Dheeraj on ${link.label}`}
                         rel="noreferrer"
-                        target={link.icon !== "email" ? "_blank" : undefined}
+                        target="_blank"
                         className="neu-raised px-2.5 py-1.5 rounded-xl bg-surface text-on-surface-variant hover:text-tertiary hover:scale-[1.03] transition-all inline-flex items-center gap-1.5 text-[11px] font-semibold"
                       >
                         <SocialIcon type={link.icon} className="w-3.5 h-3.5" />

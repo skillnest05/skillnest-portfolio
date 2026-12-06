@@ -63,7 +63,7 @@ export default function Hero() {
             <span className="text-xs uppercase font-label tracking-widest text-outline">
               Connect:
             </span>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               {socialLinks.map((link) => (
                 <a
                   key={link.label}
@@ -71,7 +71,7 @@ export default function Hero() {
                   className="w-10 h-10 rounded-full neu-raised bg-surface flex items-center justify-center text-on-surface-variant hover:text-tertiary hover:scale-110 transition-all"
                   href={link.href}
                   rel="noreferrer"
-                  target={link.icon !== "email" ? "_blank" : undefined}
+                  target="_blank"
                 >
                   <SocialIcon type={link.icon} />
                 </a>
