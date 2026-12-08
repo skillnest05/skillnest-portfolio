@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import localFont from "next/font/local";
+import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 
-const plusJakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+const plusJakarta = localFont({
+  src: "../../node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2",
+  weight: "200 800",
+  style: "normal",
   variable: "--font-plus-jakarta",
   display: "swap",
 });
@@ -53,6 +55,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         className="bg-surface font-body text-on-surface antialiased relative min-h-screen"
       >
         {children}
+        <Analytics />
       </body>
     </html>
   );
