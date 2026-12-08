@@ -1,7 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
 import { contactSchema } from "@/lib/contact-schema";
-import { checkRateLimit, enforceSameOriginIfBrowser } from "@/lib/media-server";
+import { enforceSameOriginIfBrowser } from "@/lib/media-server";
+
+import {
+  attachContactRateCookie,
+  checkContactEmailRateLimit,
+  readBodyWithinLimit,
+  runContactPreRateLimits,
+} from "@/lib/contact-rate-limit";
 
 const RATE_WINDOW_MS = 15 * 60 * 1000;
 const MAX_REQUESTS_PER_WINDOW = 5;
@@ -17,19 +24,48 @@ function escapeHtml(str: string): string {
 }
 
 export async function POST(request: NextRequest) {
+  const originError = enforceSameOriginIfBrowser(request);
+  if (originError) return originError;
+
+  const precheck = runContactPreRateLimits(request, {
+    windowMs: RATE_WINDOW_MS,
+    maxRequestsPerWindow: MAX_REQUESTS_PER_WINDOW,
+  });
+  if (precheck.blockedResponse) {
+    return precheck.blockedResponse;
+  }
+
+  const bodyResult = await readBodyWithinLimit(request, MAX_CONTACT_BYTES);
+  if (!bodyResult.ok) {
+    const status = bodyResult.reason === "too_large" ? 413 : 400;
+    const message =
+      status === 413
+        ? "Message payload is too large."
+        : "Invalid request payload.";
+    return attachContactRateCookie(
+      NextResponse.json({ error: message }, { status }),
+      precheck.nextCookieTimestamps,
+      precheck.rateHeaders
+    );
+  }
+
+  const response = await executeContactPost(request, bodyResult.text);
+  return attachContactRateCookie(
+    response,
+    precheck.nextCookieTimestamps,
+    precheck.rateHeaders
+  );
+}
+
+async function executeContactPost(request: NextRequest, rawBodyText: string) {
   try {
-    const originError = enforceSameOriginIfBrowser(request);
-    if (originError) return originError;
 
-    const contentLength = Number(request.headers.get("content-length") || 0);
-    if (Number.isFinite(contentLength) && contentLength > MAX_CONTACT_BYTES) {
-      return NextResponse.json(
-        { error: "Message payload too large." },
-        { status: 413 }
-      );
+    let body: unknown = null;
+    try {
+      body = rawBodyText ? JSON.parse(rawBodyText) : null;
+    } catch {
+      body = null;
     }
-
-    const body: unknown = await request.json().catch(() => null);
     if (!body || typeof body !== "object") {
       return NextResponse.json(
         { error: "Invalid request payload." },
@@ -57,20 +93,16 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ ok: true });
     }
 
-    const rateError = checkRateLimit(
-      "contact-post",
+    const emailRateError = checkContactEmailRateLimit(
       request,
-      MAX_REQUESTS_PER_WINDOW,
-      RATE_WINDOW_MS
+      parsed.data.email,
+      {
+        windowMs: RATE_WINDOW_MS,
+        maxRequestsPerWindow: MAX_REQUESTS_PER_WINDOW,
+      }
     );
-    if (rateError) {
-      return NextResponse.json(
-        {
-          error:
-            "Too many messages sent recently. Please wait a few minutes or email directly.",
-        },
-        { status: 429, headers: rateError.headers }
-      );
+    if (emailRateError) {
+      return emailRateError;
     }
 
     const apiKey = process.env.RESEND_API_KEY;

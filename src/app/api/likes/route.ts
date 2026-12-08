@@ -2,15 +2,17 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   checkRateLimit,
   enforceSameOriginIfBrowser,
-  ensureBlobConfigured,
   getClientIp,
+  readBodyWithinLimit,
 } from "@/lib/media-server";
 import {
+  claimIpLike,
+  ensureLikesStorageConfigured,
   hasIpRecentlyLiked,
   LIKE_COOKIE_NAME,
-  markIpRecentlyLiked,
-  mutatePortfolioLikes,
+  mutateLikesStats,
   readPortfolioLikes,
+  releaseIpLike,
   signLikeCookie,
   verifyLikeCookie,
   type LikeCookiePayload,
@@ -49,8 +51,8 @@ export async function GET(request: NextRequest) {
     request.cookies.get(LIKE_COOKIE_NAME)?.value
   );
 
-  const blobError = ensureBlobConfigured();
-  if (blobError) {
+  const storageError = ensureLikesStorageConfigured();
+  if (storageError) {
     return NextResponse.json({
       ok: true,
       configured: false,
@@ -81,24 +83,33 @@ export async function POST(request: NextRequest) {
   const originError = enforceSameOriginIfBrowser(request);
   if (originError) return originError;
 
-  const contentLength = Number(request.headers.get("content-length") || 0);
-  if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
-    return NextResponse.json(
-      { error: "Request payload too large." },
-      { status: 413 }
-    );
-  }
-
   const rateError = checkRateLimit("likes-write", request, 12, 15 * 60_000);
   if (rateError) return rateError;
 
-  const blobError = ensureBlobConfigured();
-  if (blobError) return blobError;
+  const storageError = ensureLikesStorageConfigured();
+  if (storageError) return storageError;
 
-  const body = (await request.json().catch(() => null)) as {
-    action?: unknown;
-    tag?: unknown;
-  } | null;
+  const bodyResult = await readBodyWithinLimit(request, MAX_BODY_BYTES);
+  if (!bodyResult.ok) {
+    return NextResponse.json(
+      {
+        error:
+          bodyResult.reason === "too_large"
+            ? "Request payload too large."
+            : "Invalid JSON request body.",
+      },
+      { status: bodyResult.reason === "too_large" ? 413 : 400 }
+    );
+  }
+
+  let body: { action?: unknown; tag?: unknown } | null = null;
+  try {
+    body = bodyResult.text
+      ? (JSON.parse(bodyResult.text) as { action?: unknown; tag?: unknown })
+      : null;
+  } catch {
+    body = null;
+  }
 
   if (!body || typeof body !== "object") {
     return NextResponse.json(
@@ -107,7 +118,12 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const action = body.action === "react" ? "react" : body.action === "like" ? "like" : null;
+  const action =
+    body.action === "react"
+      ? "react"
+      : body.action === "like"
+        ? "like"
+        : null;
   if (!action) {
     return NextResponse.json(
       { error: 'Action must be "like" or "react".' },
@@ -133,7 +149,7 @@ export async function POST(request: NextRequest) {
 
   try {
     if (action === "like") {
-      if (existingCookie?.liked || hasIpRecentlyLiked(clientIp)) {
+      if (existingCookie?.liked || (await hasIpRecentlyLiked(clientIp))) {
         const { stats } = await readPortfolioLikes();
         const response = NextResponse.json({
           ok: true,
@@ -148,16 +164,32 @@ export async function POST(request: NextRequest) {
         return response;
       }
 
-      const stats = await mutatePortfolioLikes((current) => ({
-        changed: true,
-        nextStats: {
-          totalLikes: current.totalLikes + 1,
-          reactions: { ...current.reactions },
-          lastLikedAt: new Date().toISOString(),
-        },
-      }));
+      const claimed = await claimIpLike(clientIp);
+      if (!claimed) {
+        const { stats } = await readPortfolioLikes();
+        const response = NextResponse.json({
+          ok: true,
+          alreadyLiked: true,
+          liked: true,
+          myTag: existingCookie?.tag ?? null,
+          stats,
+        });
+        attachLikeCookie(response, { liked: true, ts: Date.now() });
+        return response;
+      }
 
-      markIpRecentlyLiked(clientIp);
+      let stats;
+      try {
+        stats = await mutateLikesStats({
+          totalLikesDelta: 1,
+          reactionDeltas: {},
+          lastLikedAt: new Date().toISOString(),
+        });
+      } catch (err) {
+        await releaseIpLike(clientIp);
+        throw err;
+      }
+
       const nextCookie: LikeCookiePayload = {
         liked: true,
         ts: Date.now(),
@@ -175,7 +207,17 @@ export async function POST(request: NextRequest) {
 
     // action === "react"
     const oldTag = existingCookie?.tag;
-    const isAlreadyLiked = Boolean(existingCookie?.liked) || hasIpRecentlyLiked(clientIp);
+    let claimedIp = false;
+    let isAlreadyLiked = Boolean(existingCookie?.liked);
+
+    if (!isAlreadyLiked) {
+      const claimed = await claimIpLike(clientIp);
+      if (claimed) {
+        claimedIp = true;
+      } else {
+        isAlreadyLiked = true;
+      }
+    }
 
     if (isAlreadyLiked && oldTag === nextTag) {
       const { stats } = await readPortfolioLikes();
@@ -188,28 +230,27 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    const stats = await mutatePortfolioLikes((current) => {
-      const updatedReactions = { ...current.reactions };
+    const reactionDeltas: Partial<Record<ReactionTag, number>> = {};
+    if (nextTag && oldTag !== nextTag) {
       if (oldTag) {
-        updatedReactions[oldTag] = Math.max(0, updatedReactions[oldTag] - 1);
+        reactionDeltas[oldTag] = -1;
       }
-      if (nextTag) {
-        updatedReactions[nextTag] = (updatedReactions[nextTag] ?? 0) + 1;
+      reactionDeltas[nextTag] = 1;
+    }
+
+    let stats;
+    try {
+      stats = await mutateLikesStats({
+        totalLikesDelta: isAlreadyLiked ? 0 : 1,
+        reactionDeltas,
+        lastLikedAt: isAlreadyLiked ? undefined : new Date().toISOString(),
+      });
+    } catch (err) {
+      if (claimedIp) {
+        await releaseIpLike(clientIp);
       }
-
-      return {
-        changed: true,
-        nextStats: {
-          totalLikes: isAlreadyLiked ? current.totalLikes : current.totalLikes + 1,
-          reactions: updatedReactions,
-          lastLikedAt: isAlreadyLiked
-            ? current.lastLikedAt
-            : new Date().toISOString(),
-        },
-      };
-    });
-
-    markIpRecentlyLiked(clientIp);
+      throw err;
+    }
 
     const nextCookie: LikeCookiePayload = {
       liked: true,

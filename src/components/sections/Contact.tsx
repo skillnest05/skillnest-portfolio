@@ -96,7 +96,96 @@ export default function Contact() {
       window.removeEventListener("skillnest:select-service", handleSelectService);
   }, [setValue]);
 
+  const CONTACT_COOLDOWN_KEY = "skillnest_contact_cooldown_v1";
+  const SUCCESS_COOLDOWN_SEC = 30;
+  const [cooldownUntil, setCooldownUntil] = useState<number>(0);
+  const [cooldownRemainingSec, setCooldownRemainingSec] = useState<number>(0);
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(CONTACT_COOLDOWN_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as { blockedUntil?: unknown };
+      if (
+        typeof parsed?.blockedUntil === "number" &&
+        Number.isFinite(parsed.blockedUntil) &&
+        parsed.blockedUntil > Date.now()
+      ) {
+        setCooldownUntil(parsed.blockedUntil);
+      } else {
+        window.localStorage.removeItem(CONTACT_COOLDOWN_KEY);
+      }
+    } catch {
+      // Ignore storage access errors in restricted browsing contexts
+    }
+  }, []);
+
+  useEffect(() => {
+    if (cooldownUntil === 0) {
+      setCooldownRemainingSec(0);
+      return;
+    }
+
+    const clearExpiredCooldown = () => {
+      setCooldownRemainingSec(0);
+      setCooldownUntil(0);
+      try {
+        window.localStorage.removeItem(CONTACT_COOLDOWN_KEY);
+      } catch {
+        // Ignore storage errors
+      }
+    };
+
+    const syncRemaining = () => {
+      const remaining = Math.ceil((cooldownUntil - Date.now()) / 1000);
+      if (remaining <= 0) {
+        clearExpiredCooldown();
+        return false;
+      }
+      setCooldownRemainingSec(remaining);
+      return true;
+    };
+
+    if (!syncRemaining()) return;
+    const timer = window.setInterval(() => {
+      if (!syncRemaining()) {
+        window.clearInterval(timer);
+      }
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [cooldownUntil]);
+
+  const applyCooldown = (seconds: number) => {
+    const safeSec = Math.max(1, Math.ceil(seconds));
+    const until = Date.now() + safeSec * 1000;
+    setCooldownUntil(until);
+    setCooldownRemainingSec(safeSec);
+    try {
+      window.localStorage.setItem(
+        CONTACT_COOLDOWN_KEY,
+        JSON.stringify({ blockedUntil: until })
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
+  const formatCooldownTime = (seconds: number) => {
+    if (seconds < 60) return `${seconds}s`;
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}m ${String(secs).padStart(2, "0")}s`;
+  };
+
   const onSubmit = async (values: ContactFormValues) => {
+    if (cooldownRemainingSec > 0) {
+      setSubmitStatus("error");
+      setServerError(
+        `Please wait ${formatCooldownTime(cooldownRemainingSec)} before sending another message.`
+      );
+      return;
+    }
+
     setSubmitStatus("sending");
     setServerError(null);
 
@@ -109,9 +198,23 @@ export default function Contact() {
 
       const payload = (await response.json().catch(() => ({}))) as {
         error?: string;
+        retryAfterSec?: number;
       };
 
       if (!response.ok) {
+        if (response.status === 429) {
+          const headerRetry = Number(response.headers.get("Retry-After"));
+          const retrySec =
+            typeof payload.retryAfterSec === "number" &&
+            Number.isFinite(payload.retryAfterSec) &&
+            payload.retryAfterSec > 0
+              ? payload.retryAfterSec
+              : Number.isFinite(headerRetry) && headerRetry > 0
+                ? headerRetry
+                : 60;
+          applyCooldown(retrySec);
+        }
+
         setSubmitStatus("error");
         setServerError(
           payload.error || "Could not send your message. Please try again."
@@ -121,6 +224,7 @@ export default function Contact() {
 
       setSentName(values.name.trim());
       setSubmitStatus("sent");
+      applyCooldown(SUCCESS_COOLDOWN_SEC);
       reset();
     } catch {
       setSubmitStatus("error");
@@ -461,10 +565,32 @@ export default function Contact() {
                     )}
                   </div>
 
+                  {cooldownRemainingSec > 0 && (
+                    <div
+                      role="status"
+                      aria-live="polite"
+                      className="rounded-xl neu-inset bg-surface px-4 py-3 text-xs text-tertiary font-medium flex items-center justify-between gap-2"
+                    >
+                      <span>
+                        Rate limit cooldown active. Please wait{" "}
+                        <span className="font-mono font-semibold">
+                          {formatCooldownTime(cooldownRemainingSec)}
+                        </span>{" "}
+                        before sending another message.
+                      </span>
+                    </div>
+                  )}
+
                   <button
                     suppressHydrationWarning
-                    className="neu-raised-fab w-full h-12 rounded-xl font-semibold text-sm transition-all flex items-center justify-center gap-2 group cursor-pointer bg-tertiary text-on-tertiary hover:bg-tertiary-container hover:text-on-tertiary-container"
-                    disabled={submitStatus === "sending"}
+                    className={`neu-raised-fab w-full h-12 rounded-xl font-semibold text-sm transition-all flex items-center justify-center gap-2 group bg-tertiary text-on-tertiary ${
+                      submitStatus === "sending" || cooldownRemainingSec > 0
+                        ? "opacity-60 cursor-not-allowed"
+                        : "cursor-pointer hover:bg-tertiary-container hover:text-on-tertiary-container"
+                    }`}
+                    disabled={
+                      submitStatus === "sending" || cooldownRemainingSec > 0
+                    }
                     type="submit"
                   >
                     {submitStatus === "sending" ? (

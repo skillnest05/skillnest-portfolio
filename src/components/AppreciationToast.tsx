@@ -15,6 +15,33 @@ import {
 const STORAGE_KEY = "skillnest_appreciation_v1";
 const PREFETCH_SCROLL_RATIO = 0.35;
 const TAB_REARM_MS = 10_000;
+const TRANSIENT_RETRY_DELAYS_MS = [350, 950];
+
+async function postLikeWithRetry(
+  payload: Record<string, unknown>
+): Promise<Response | null> {
+  for (let attempt = 0; attempt <= TRANSIENT_RETRY_DELAYS_MS.length; attempt++) {
+    try {
+      const res = await fetch("/api/likes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (res.ok || res.status < 500) {
+        return res;
+      }
+    } catch {
+      // Retry transient network errors below
+    }
+
+    if (attempt < TRANSIENT_RETRY_DELAYS_MS.length) {
+      const baseDelay = TRANSIENT_RETRY_DELAYS_MS[attempt];
+      const jitter = Math.floor(Math.random() * 250);
+      await new Promise((resolve) => setTimeout(resolve, baseDelay + jitter));
+    }
+  }
+  return null;
+}
 
 const CELEBRATION_SPARKLES = [
   { x: -34, y: -28, color: "#7c3aed", size: 6 },
@@ -208,12 +235,8 @@ export default function AppreciationToast() {
 
     const requestPromise = (async () => {
       try {
-        const res = await fetch("/api/likes", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "like" }),
-        });
-        if (res.ok && seq === mutationSeqRef.current) {
+        const res = await postLikeWithRetry({ action: "like" });
+        if (res?.ok && seq === mutationSeqRef.current) {
           const payload = (await res.json()) as LikesApiResponse;
           if (payload.stats) setStats(payload.stats);
           if (payload.myTag) setSelectedTag(payload.myTag);
@@ -249,12 +272,8 @@ export default function AppreciationToast() {
       if (pendingLikeRef.current) {
         await pendingLikeRef.current;
       }
-      const res = await fetch("/api/likes", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "react", tag }),
-      });
-      if (res.ok && seq === mutationSeqRef.current) {
+      const res = await postLikeWithRetry({ action: "react", tag });
+      if (res?.ok && seq === mutationSeqRef.current) {
         const payload = (await res.json()) as LikesApiResponse;
         if (payload.stats) setStats(payload.stats);
         if (payload.myTag) setSelectedTag(payload.myTag);

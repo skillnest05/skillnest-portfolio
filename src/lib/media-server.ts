@@ -67,8 +67,10 @@ export function isValidBlobTarget(target: string): boolean {
 
 export function getClientIp(request: Request): string {
   return (
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() ||
+    request.headers.get("cf-connecting-ip")?.trim() ||
     request.headers.get("x-real-ip")?.trim() ||
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
     "unknown"
   );
 }
@@ -85,39 +87,109 @@ function getRateStore(): Map<string, number[]> {
   return g.__skillnestRateStore;
 }
 
-export function checkRateLimit(
+export interface RateLimitResult {
+  allowed: boolean;
+  limit: number;
+  remaining: number;
+  retryAfterSec: number;
+  resetEpochSec: number;
+  headers: Record<string, string>;
+  response: NextResponse | null;
+}
+
+const MIN_PRUNE_AGE_MS = 60 * 60 * 1000;
+
+export function consumeRateLimit(
   bucket: string,
   request: Request,
   limit: number,
-  windowMs: number
-): NextResponse | null {
+  windowMs: number,
+  subjectKey?: string
+): RateLimitResult {
   const store = getRateStore();
-  const key = `${bucket}:${getClientIp(request)}`;
+  const identifier = subjectKey ?? getClientIp(request);
+  const key = `${bucket}:${identifier}`;
   const now = Date.now();
   const active = (store.get(key) ?? []).filter((ts) => now - ts < windowMs);
 
   if (active.length >= limit) {
+    store.delete(key);
     store.set(key, active);
     const retryAfterSec = Math.max(
       1,
       Math.ceil((windowMs - (now - active[0])) / 1000)
     );
-    return NextResponse.json(
-      { error: "Too many requests. Please wait before trying again." },
-      {
-        status: 429,
-        headers: { "Retry-After": String(retryAfterSec) },
-      }
-    );
+    const resetEpochSec = Math.ceil((active[0] + windowMs) / 1000);
+    const headers: Record<string, string> = {
+      "Retry-After": String(retryAfterSec),
+      "X-RateLimit-Limit": String(limit),
+      "X-RateLimit-Remaining": "0",
+      "X-RateLimit-Reset": String(resetEpochSec),
+    };
+    return {
+      allowed: false,
+      limit,
+      remaining: 0,
+      retryAfterSec,
+      resetEpochSec,
+      headers,
+      response: NextResponse.json(
+        {
+          error: "Too many requests. Please wait before trying again.",
+          retryAfterSec,
+        },
+        {
+          status: 429,
+          headers,
+        }
+      ),
+    };
   }
 
   active.push(now);
   if (!store.has(key) && store.size >= MAX_RATE_KEYS) {
-    const oldestKey = store.keys().next().value;
-    if (oldestKey) store.delete(oldestKey);
+    const staleThresholdMs = Math.max(windowMs, MIN_PRUNE_AGE_MS);
+    for (const [entryKey, timestamps] of store) {
+      const latest = timestamps[timestamps.length - 1] ?? 0;
+      if (timestamps.length === 0 || now - latest >= staleThresholdMs) {
+        store.delete(entryKey);
+      }
+    }
+    if (store.size >= MAX_RATE_KEYS) {
+      const oldestKey = store.keys().next().value;
+      if (oldestKey) store.delete(oldestKey);
+    }
   }
+  store.delete(key);
   store.set(key, active);
-  return null;
+
+  const remaining = Math.max(0, limit - active.length);
+  const resetEpochSec = Math.ceil((active[0] + windowMs) / 1000);
+  const headers: Record<string, string> = {
+    "X-RateLimit-Limit": String(limit),
+    "X-RateLimit-Remaining": String(remaining),
+    "X-RateLimit-Reset": String(resetEpochSec),
+  };
+
+  return {
+    allowed: true,
+    limit,
+    remaining,
+    retryAfterSec: 0,
+    resetEpochSec,
+    headers,
+    response: null,
+  };
+}
+
+export function checkRateLimit(
+  bucket: string,
+  request: Request,
+  limit: number,
+  windowMs: number,
+  subjectKey?: string
+): NextResponse | null {
+  return consumeRateLimit(bucket, request, limit, windowMs, subjectKey).response;
 }
 
 export function enforceSameOriginIfBrowser(request: Request): NextResponse | null {
@@ -162,4 +234,62 @@ export function ensureBlobConfigured(): NextResponse | null {
     );
   }
   return null;
+}
+
+/** Streams request body up to maxBytes so chunked payloads cannot bypass Content-Length. */
+export async function readBodyWithinLimit(
+  request: Request,
+  maxBytes: number
+): Promise<
+  { ok: true; text: string } | { ok: false; reason: "too_large" | "read_error" }
+> {
+  const contentLength = Number(request.headers.get("content-length") || 0);
+  if (Number.isFinite(contentLength) && contentLength > maxBytes) {
+    return { ok: false, reason: "too_large" };
+  }
+
+  const reader = request.body?.getReader();
+  if (!reader) {
+    try {
+      const text = await request.text();
+      if (Buffer.byteLength(text, "utf8") > maxBytes) {
+        return { ok: false, reason: "too_large" };
+      }
+      return { ok: true, text };
+    } catch {
+      return { ok: false, reason: "read_error" };
+    }
+  }
+
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        await reader.cancel().catch(() => {});
+        return { ok: false, reason: "too_large" };
+      }
+      chunks.push(value);
+    }
+  } catch {
+    return { ok: false, reason: "read_error" };
+  }
+
+  const combined = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    combined.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  return {
+    ok: true,
+    text: new TextDecoder("utf-8", { fatal: false }).decode(combined),
+  };
 }
