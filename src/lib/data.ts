@@ -530,7 +530,7 @@ export const socialLinks = [
   },
   {
     label: "Instagram",
-    href: "https://www.instagram.com/_.aevryn.x_/",
+    href: "https://www.instagram.com/_.skillnest._/",
     icon: "instagram" as const,
   },
   {
