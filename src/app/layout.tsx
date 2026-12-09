@@ -11,10 +11,22 @@ const plusJakarta = localFont({
   display: "swap",
 });
 
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, "") ||
+  "https://skillnest-beige.vercel.app";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: "SKILLNEST — Dheeraj Tolani | MERN Stack Developer",
   description:
     "Building fast, beautiful, and intelligent web experiences. Full-stack developer specializing in MERN, Next.js, TypeScript, and AI integrations.",
+  alternates: {
+    canonical: "/",
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
   keywords: [
     "Dheeraj Tolani",
     "SKILLNEST",
@@ -32,6 +44,7 @@ export const metadata: Metadata = {
     title: "SKILLNEST — Dheeraj Tolani | MERN Stack Developer",
     description:
       "Building fast, beautiful, and intelligent web experiences with modern full-stack architecture and neomorphic UI design.",
+    url: "/",
     type: "website",
     locale: "en_US",
   },
