@@ -543,6 +543,11 @@ export const socialLinks = [
     href: "https://www.threads.com/@_.skillnest._",
     icon: "threads" as const,
   },
+  {
+    label: "Twitter",
+    href: "https://x.com/_SKILLNEST_",
+    icon: "twitter" as const,
+  },
 ];
 
 // ── Nav links ──

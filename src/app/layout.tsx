@@ -53,6 +53,7 @@ export const metadata: Metadata = {
     title: "SKILLNEST — Dheeraj Tolani",
     description:
       "Full-stack developer building modern web experiences with MERN, Next.js, and AI.",
+    creator: "@_SKILLNEST_",
   },
 };
 
